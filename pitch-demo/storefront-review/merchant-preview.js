@@ -12,10 +12,16 @@ const total=()=>store.items.reduce((sum,item,i)=>sum+item[1]*data.cart[i],0);
 const catalogue=document.querySelector("#catalogue"),flow=document.querySelector("#flow");
 const marketProducts = [...document.querySelectorAll("[data-product]")];
 const marketSearch = document.querySelector("#grocery-search");
+function updateBasketCount(){
+  const quantity=count();
+  document.querySelector("#bag-count").textContent=quantity;
+  if(!marketSearch)return;
+  const label=quantity+(quantity===1?" item":" items");
+  document.querySelector(".pg-cart").setAttribute("aria-label","View basket, "+label);
+  document.querySelector("#basket-quantity").textContent=label;
+}
 function updateMarketBasket(){
   if(!marketSearch)return;
-  const quantity=count();
-  document.querySelector(".pg-cart").setAttribute("aria-label","View basket, "+quantity+(quantity===1?" item":" items"));
   document.querySelector("#basket-total").textContent="RM "+total();
   for(const row of marketProducts){
     const units=data.cart[Number(row.dataset.product)];
@@ -29,7 +35,10 @@ if(marketSearch){
     const search=marketSearch.value.trim().toLocaleLowerCase();
     let matches=0;
     for(const row of marketProducts){
-      row.hidden=!row.querySelector(".pg-product-copy").textContent.toLocaleLowerCase().includes(search);
+      const description=row.querySelector(".pg-product-copy").textContent;
+      const price=row.querySelector(".pg-price").textContent;
+      const searchableText=(description+" "+price).replace(/\s+/g," ").toLocaleLowerCase();
+      row.hidden=!searchableText.includes(search);
       if(!row.hidden)matches++;
     }
     document.querySelector("#empty-search").hidden=matches>0;
@@ -39,14 +48,14 @@ if(marketSearch){
 function home(){
  if(location.hash.startsWith("#receipt="))history.replaceState(null,"",location.pathname+location.search);
  catalogue.hidden=false;flow.hidden=true;
- document.querySelector("#bag-count").textContent=count();
+ updateBasketCount();
  document.title=store.name+" · Shop";
  updateMarketBasket();
 }
 function show(title,html){
  catalogue.hidden=true;flow.hidden=false;
  flow.innerHTML='<h1>'+title+'</h1>'+html;
- document.querySelector("#bag-count").textContent=count();
+ updateBasketCount();
  document.title=title+" · "+store.name;setFocus();
 }
 function summary(){
@@ -61,11 +70,11 @@ function summary(){
    <div class="line checkout-total"><strong>Total</strong><strong>${money(total())}</strong></div>
  </aside>`;
 }
-function checkout(message=""){
+function checkout(message="", { editingManualAddress=false }={}){
  if(location.hash.startsWith("#receipt="))history.replaceState(null,"",location.pathname+location.search);
  if(!count()){show("Your bag",'<div class="panel"><p>Your bag is empty.</p>'+button("Continue shopping","home")+(data.receipt?button("View last receipt","receipt","textbutton"):'')+'</div>');return}
  let delivery;
- if(data.shipping){
+ if(data.shipping && !editingManualAddress){
    const a=data.shipping;
    delivery='<div class="state"><b>'+escapeText(a.label)+'</b><br>'+escapeText(a.ref?"Delivery address connected with Alamat.":a.line)+'</div>'+
      (a.manual?button("Edit address","manual","secondary"):"")+
@@ -77,8 +86,8 @@ function checkout(message=""){
      <button type="button" class="pg-alamat-button" data-action="connect" aria-label="Use Alamat" aria-describedby="checkout-alamat-help">
        Use <span class="pg-alamat-wordmark">alamat.</span>
      </button>
-     <div class="pg-address-divider" aria-hidden="true">or</div>
-     ${button("Enter address manually", "manual", "secondary full")}
+     <div class="pg-address-divider">Or enter your address</div>
+     ${manualAddressForm()}
    </div>`;
  }else{
    delivery='<button class="choice" data-action="connect"><span><strong>Use Alamat</strong><small>Choose a saved address or add a new one.</small></span><b aria-hidden="true">↗</b></button>'+
@@ -136,12 +145,21 @@ function receive(){
  save();checkout("You returned from Alamat. Your bag is saved.");
 }
 function manual(){
- const saved=data.shipping?.manual || {};
- const value=name=>escapeText(saved[name] || "");
- const label=saved.label || "Home";
+ if(shopId==="pasargo"){
+   checkout("", { editingManualAddress:true });
+   return;
+ }
+ show("Delivery address", manualAddressForm());
+}
+function manualAddressForm(){
+ const inline=shopId==="pasargo";
+ const saved=data.shipping?.manual;
+ const value=name=>escapeText(saved?.[name] || "");
+ const label=saved?.label || "Home";
  const labelChoices=["Home","Work","Other"];
  const tag=labelChoices.includes(label)?label:"Other";
- show("Delivery address", `<form id="manual-form" class="panel manual-address">
+ const back=!inline || saved ? button("Back to checkout","checkout","textbutton") : "";
+ return `<form id="manual-form" class="${inline ? "manual-address" : "panel manual-address"}">
    <fieldset class="address-section"><legend>Contact</legend>
      <div class="address-fields">
        <label class="field">Recipient name (optional)<input name="recipient" autocomplete="name" maxlength="70" value="${value("recipient")}"></label>
@@ -155,15 +173,15 @@ function manual(){
        <label class="field wide">Unit or floor (optional)<input name="unit" autocomplete="address-line2" maxlength="60" placeholder="e.g. Unit 2-03" value="${value("unit")}"></label>
        <label class="field">Postcode<input name="postcode" required inputmode="numeric" pattern="[0-9]{5}" title="Enter a five-digit postcode" maxlength="5" autocomplete="postal-code" placeholder="43000" value="${value("postcode")}"></label>
        <label class="field">City or town<input name="city" required maxlength="70" autocomplete="address-level2" placeholder="Kajang" value="${value("city")}"></label>
-       <label class="field wide">State or federal territory<select name="state" required autocomplete="address-level1"><option value="">Select state or territory</option>${states.map(s=>`<option${s===saved.state?" selected":""}>${s}</option>`).join("")}</select></label>
+       <label class="field wide">State or federal territory<select name="state" required autocomplete="address-level1"><option value="">Select state or territory</option>${states.map(s=>`<option${s===saved?.state?" selected":""}>${s}</option>`).join("")}</select></label>
      </div>
    </fieldset>
    <fieldset class="address-section address-labels"><legend>Address label</legend>
      <div class="label-options">${labelChoices.map(choice=>`<label><input type="radio" name="label" value="${choice}"${choice===tag?" checked":""}><span>${choice}</span></label>`).join("")}</div>
      <label class="field custom-label"${tag==="Other"?"":" hidden"}>Custom label<input name="customLabel" maxlength="40" placeholder="e.g. Parents’ home" value="${tag==="Other"?escapeText(label):""}"${tag==="Other"?"":" disabled"}></label>
    </fieldset>
-   <div class="address-actions">${button("Back to checkout","checkout","textbutton")}<button class="primary" type="submit">Use this address</button></div>
- </form>`);
+   <div class="address-actions">${back}<button class="primary" type="submit">Use this address</button></div>
+ </form>`;
 }
 document.addEventListener("change",event=>{
  if(!event.target.matches('#manual-form [name="label"]'))return;
@@ -239,6 +257,17 @@ async function confirm(control){
    checkout("Order could not be saved. Allow browser storage and try again.");
  }
 }
+document.querySelector(".pitch-back-link")?.addEventListener("click", event => {
+ if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+ const frame = window.frameElement;
+ const walkthrough = frame?.closest("details.pitch-delivery-walkthrough");
+ if (!walkthrough) return;
+ event.preventDefault();
+ walkthrough.open = false;
+ walkthrough.querySelector("summary")?.focus();
+ // Reopen the walkthrough at its launcher on the next visit.
+ frame.replaceWith(frame.cloneNode());
+});
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-action]");if(!b)return;
  document.querySelector("#pg-menu")?.removeAttribute("open");
