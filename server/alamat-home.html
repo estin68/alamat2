@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08131b">
+  <meta name="description" content="Check your Malaysian address and request an Alamat Code for your verified entrance.">
+  <title>Alamat — Get a code for your Malaysian address</title>
+  <link rel="stylesheet" href="/alamat/beta.css">
+  <script src="/alamat/entrance-preview.js" defer></script>
+  <script src="/alamat/beta.js" defer></script>
+</head>
+<body class="landing">
+  <header class="public-header public-width">
+    <a class="wordmark public-brand" href="/" aria-label="Alamat home"><img src="/alamat/scan-mark.webp" width="34" height="34" alt="">alamat.</a>
+    <nav aria-label="Main">
+      <a class="saved-link" href="/alamat/address">My Alamat Code</a>
+    </nav>
+  </header>
+  <main>
+    <section class="public-hero" aria-labelledby="hero-title">
+      <div class="public-width">
+        <div class="resident-entry">
+          <h1 id="hero-title">Your address,<br><strong>down to<br>the gate.</strong></h1>
+          <p class="resident-intro">Check your Malaysian address and request an Alamat Code.</p>
+          <form id="address-check" class="resident-form" method="post">
+            <label for="address">Malaysian address</label>
+            <textarea id="address" name="address" rows="2" maxlength="500" autocomplete="street-address"
+              placeholder="House number, Jalan, Taman, postcode" required></textarea>
+            <div class="resident-actions">
+              <button class="resident-cta" type="submit" id="check-address">Check my address <span aria-hidden="true">↗</span></button>
+              <button class="example-button" type="button" id="try-address">Try an example</button>
+            </div>
+            <p class="feedback" id="address-status" role="status" aria-live="polite"></p>
+            <aside id="address-next-steps" class="entrance-preview" hidden>
+              <h2 id="next-step-title"></h2>
+              <p id="next-step-detail"></p>
+              <button id="edit-address" class="example-button" type="button">Edit address</button>
+            </aside>
+            <div id="checked-address" class="address-result" hidden>
+              <div id="entrance-preview" class="entrance-preview" hidden></div>
+              <button id="request-code" class="primary" type="button">Request my code</button>
+            </div>
+          </form>
+          <p class="coverage-note">Available in selected Malaysian neighbourhoods.</p>
+        </div>
+      </div>
+      <figure class="gate-photo" id="example-gates">
+        <img src="/alamat/gates-night.webp" alt="Two neighbouring Malaysian terrace homes at dusk, with a mint outline marking only the gate at number 28" width="1402" height="1122" fetchpriority="high">
+        <figcaption>Illustrated example</figcaption>
+      </figure>
+    </section>
+
+    <section class="resident-guide public-width" id="how-it-works" aria-labelledby="guide-title">
+      <h2 id="guide-title">How it works</h2>
+      <div class="resident-steps">
+        <section>
+          <h3>Check your address</h3>
+          <p>Enter your house number, street, and Taman or postcode. Review the match before you apply.</p>
+        </section>
+        <section>
+          <h3>Verify your entrance</h3>
+          <p>Share your request reference with the pilot team. Once your entrance is verified, you can use your invitation to get the code.</p>
+        </section>
+        <section>
+          <h3>Use it at checkout</h3>
+          <p>Enter your code at a participating shop. You choose whether to share your address for that checkout.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer class="public-footer">
+    <div class="public-width">
+      <a class="wordmark public-brand" href="/" aria-label="Alamat home">alamat.</a>
+      <a href="/merchants">For merchants <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "coverage": {
+    "locality": "Taman Seri Murni",
+    "aliases": ["Seri Murni"],
+    "postcode": "43000"
+  },
+  "streets": [
+    {"name": "Jalan Murni 3", "aliases": ["Jalan Seri Murni 3"]},
+    {"name": "Jalan Murni 4"}
+  ],
+  "addresses": [
+    {
+      "addressId": "demo_26",
+      "street": "Jalan Murni 3",
+      "houseNumber": "26",
+      "verification": {
+        "entrance": {"lat": 0.01, "lng": 0.01},
+        "approachStreet": "Jalan Murni 3",
+        "evidence": {"source": "field_check", "checkedAt": "2026-11-26T10:00:00+08:00"}
+      }
+    },
+    {
+      "addressId": "demo_28",
+      "street": "Jalan Murni 3",
+      "houseNumber": "28",
+      "verification": {
+        "entrance": {"lat": 0.01005, "lng": 0.01},
+        "approachStreet": "Jalan Belakang",
+        "evidence": {"source": "field_check", "checkedAt": "2026-11-26T10:00:00+08:00"}
+      }
+    },
+    {
+      "addressId": "demo_28a",
+      "street": "Jalan Murni 3",
+      "houseNumber": "28A",
+      "verification": {
+        "entrance": {"lat": 0.0101, "lng": 0.01},
+        "approachStreet": "Jalan Murni 3",
+        "evidence": {"source": "resident_confirmation", "checkedAt": "2026-11-26T10:00:00+08:00"}
+      }
+    },
+    {
+      "addressId": "demo_28_other_street",
+      "street": "Jalan Murni 4",
+      "houseNumber": "28"
+    }
+  ]
+}

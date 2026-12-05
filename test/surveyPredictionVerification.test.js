@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { checkingPredictions, predictionBatchStatus, predictionCheckText, predictionEvidence } from '../src/surveyPredictionVerification.js';
+
+test('prediction progress polls queued and running work, pauses and stops on completion', () => {
+  assert.equal(checkingPredictions(null, 'running'), false);
+  assert.equal(checkingPredictions({ state: 'queued' }, 'queued'), true);
+  assert.equal(checkingPredictions({ status: 'running' }, 'running'), true);
+  assert.equal(predictionBatchStatus({ status: 'running' }, 'paused'), 'paused');
+  assert.equal(checkingPredictions({ status: 'paused' }, 'paused'), false);
+  assert.equal(checkingPredictions({ status: 'complete' }, 'completed'), false);
+});
+
+test('verification results retain the original prediction, conflicts and tentative reads', () => {
+  assert.equal(predictionCheckText(null), '');
+  const check = { expected: '60', observed: '62' };
+  assert.match(predictionCheckText({ ...check, status: 'pending' }), /首读 62，正在核对门牌归属/);
+  assert.equal(predictionCheckText({ expected: '44', observed: 'B44', status: 'corrected' }), '原推测 44 · 实读 B44');
+  assert.equal(predictionCheckText({ ...check, status: 'corrected' }), '原推测 60 · 实读 62');
+  assert.equal(predictionCheckText({ ...check, observed: '60', status: 'matched' }), '推测吻合 · 实读 60');
+  assert.match(predictionCheckText({ ...check, status: 'unverified' }), /候选读数 62，待核/);
+  assert.match(predictionCheckText({ ...check, status: 'conflict', evidence: [{ literal: '62' }, { literal: '64' }] }), /冲突读数 62、64/);
+  assert.match(predictionCheckText({ ...check, observed: null, status: 'unverified' }), /影像未能核实/);
+});
+
+test('proof links pair a crop with the matching source photo and use the best saved attempt when unresolved', () => {
+  const shots = [{ attempt: 3, sha256: 'original', photoUrl: '/photos/3.jpg' }];
+  const proof = { attempt: 3, sourceDigest: 'original', literal: '60', zoomUrl: '/zoom/3.png', box: [1, 2, 3, 4] };
+  const evidence = check => predictionEvidence({ shots, predictionVerification: check });
+  assert.deepEqual(evidence({ evidence: [proof] }), [{ attempt: 3, original: '/photos/3.jpg', crop: '/zoom/3.png', literal: '60', box: proof.box }]);
+  assert.deepEqual(evidence({ evidence: [{ ...proof, sourceDigest: 'different-photo' }] }), []);
+  assert.equal(evidence({ evidence: [], bestAttempt: 3 })[0].original, '/photos/3.jpg');
+  assert.deepEqual(evidence({ evidence: [], bestAttempt: 2 }), []);
+});

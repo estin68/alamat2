@@ -1,0 +1,30 @@
+{
+  "name": "alamat-map-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "pitch:demo": "node --env-file-if-exists=.env.local server/pitch-demo.js",
+    "addresses:server": "node --env-file-if-exists=.env.local server/run-addresses.js",
+    "test": "node --test",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@photo-sphere-viewer/core": "^5.15.1",
+    "maplibre-gl": "^5.0.0",
+    "osmtogeojson": "3.0.0-beta.5",
+    "playwright-core": "^1.65.2",
+    "polygon-clipping": "0.15.7",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0"
+  },
+  "overrides": {
+    "@xmldom/xmldom": "^0.9.0"
+  }
+}

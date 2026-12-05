@@ -1,0 +1,27 @@
+{
+  "2786ecb1e345025ba25d": {
+    "street": "Jalan Desa Temiang 3",
+    "note": "先看门廊里面的白色入户门，屋门附近未见门牌。再扩大视角检查外侧的金色大门，左门柱清楚显示 68。地图里的旧户框切过这处入口，归属待核。",
+    "literal": "68",
+    "views": [
+      {
+        "label": "首拍 · 门廊内的白色入户门",
+        "pano": "tXef0DiR9LGcfP_LsNBhzw",
+        "point": {"lat": 2.761007070737775, "lng": 101.9343081082967},
+        "heading": 189,
+        "pitch": -3.5,
+        "fov": 21,
+        "date": "2025-03"
+      },
+      {
+        "label": "补拍 · 金色大门和左门柱",
+        "pano": "tXef0DiR9LGcfP_LsNBhzw",
+        "point": {"lat": 2.761007070737775, "lng": 101.9343081082967},
+        "heading": 190.65,
+        "pitch": -4.77,
+        "fov": 63,
+        "date": "2025-03"
+      }
+    ]
+  }
+}

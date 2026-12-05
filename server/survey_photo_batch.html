@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>选区照片批量复核 · alamat</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17342c; background: #f5f5ef; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1220px; margin: auto; padding: 26px 20px 50px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.45rem, 4vw, 2.15rem); }
+    .top { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    #batch-label { color: #4c6357; margin-top: 5px; }
+    .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+    a, button { color: #155b46; font-weight: 650; }
+    a { text-underline-offset: 3px; }
+    button { border: 1px solid #b9cfbd; border-radius: 8px; background: white; padding: 8px 12px; font: inherit; font-weight: 650; cursor: pointer; }
+    #progress { margin: 0 0 18px; color: #4c6357; }
+    #households { margin: 0 0 15px; padding: 10px 14px; background: white; border: 1px solid #d5ded2; border-radius: 10px; }
+    #households summary { cursor: pointer; }
+    #households li { margin: 5px 0; }
+    #households a, #unlocated-readings a { margin-inline-start: .6em; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+    article { min-width: 0; overflow: hidden; border: 1px solid #d5ded2; border-radius: 14px; background: white; box-shadow: 0 3px 18px #17342c0c; }
+    .card-head { display: flex; justify-content: space-between; gap: 10px; padding: 14px 15px; }
+    h2 { font-size: 1rem; }
+    .read { font-size: .85rem; color: #4c6357; }
+    .image-wrap { position: relative; aspect-ratio: 1; background: #e8eee6; }
+    .image-link { display: block; width: 100%; height: 100%; }
+    .image-wrap img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .image-status { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: #4c6357; }
+    .card-body { padding: 13px 15px 16px; }
+    .camera { color: #4c6357; font-size: .84rem; }
+    .image-note { margin-top: 8px; color: #895321; font-size: .82rem; line-height: 1.4; }
+    .door-note { margin-top: 8px; color: #895321; font-size: .82rem; line-height: 1.4; }
+    .feedback { margin: 8px 0; font-size: .84rem; font-weight: 650; }
+    .feedback[data-reviewed="true"] { color: #155b46; }
+    .photo-link { display: inline-block; margin-top: 5px; }
+    code { display: block; margin-top: 8px; overflow-wrap: anywhere; color: #4c6357; font-size: .73rem; user-select: all; }
+    .copyright { color: #4c6357; font-size: .75rem; margin-top: 7px; }
+    #combined { max-width: 1020px; }
+    #household-record { max-width: 1010px; }
+    #household-record header, #record-notes p, #record-photos, #record-progress { margin: 12px 0; }
+    #record-label { color: #155b46; font-weight: 700; margin: 8px 0; }
+    #record-notes a { display: inline-block; margin-top: 4px; }
+    #record-photos h2 { line-height: 1.45; }
+    #record-photos .card-body a { margin-right: 14px; }
+    #combined-progress { margin: 8px 0 16px; }
+    .street-group { margin-top: 14px; border-top: 1px solid #cbd7ca; padding: 18px 0; }
+    .street-group h2 { font-size: 1.15rem; }
+    .street-group nav, .street-group details { margin-top: 12px; }
+    .street-group summary { cursor: pointer; font-weight: 650; color: #155b46; }
+    .street-group .grid, .street-metrics { margin-top: 8px; }
+    .street-readings { margin-top: 6px; }
+    .street-readings a { margin-inline-start: .7em; }
+    [hidden] { display: none !important; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } main { padding: 20px 13px 36px; } }
+  </style>
+  <script type="module" src="/alamat/survey-photo-batch.js"></script>
+</head>
+<body>
+  <main id="single">
+    <header class="top">
+      <div><h1>选区照片批量复核</h1><p id="batch-label"></p></div>
+      <nav class="controls" aria-label="批次操作">
+        <a id="map-link" target="_blank" rel="noreferrer">查看卫星图与户位</a>
+        <a id="map-image" target="_blank" rel="noreferrer">打开选区卫星图 PNG</a>
+        <a id="older" hidden>上一批</a><a id="newer" hidden>下一批</a>
+        <button id="refresh" type="button">刷新照片</button>
+        <button id="audit" type="button">批量核对已有读数</button>
+      </nav>
+    </header>
+    <p id="registry-plates" hidden></p>
+    <section id="unlocated-readings" aria-label="户位待定位的照片读数" hidden>
+      <strong>照片读到号码，户位待定位</strong>
+      <p>入口尚无法对应到唯一户位。可打开原图查看或反馈。</p><ul></ul>
+    </section>
+    <details id="households"><summary>逐户门牌结果</summary><p id="blind-check"></p><ol></ol></details>
+    <details id="other-batches" hidden><summary>整街进度与其他选区照片</summary><p></p><ul></ul></details>
+    <p id="audit-result" role="status" hidden></p>
+    <p id="progress" role="status">正在整理这批照片…</p>
+    <div id="photos" class="grid"></div>
+  </main>
+  <main id="household-record" hidden>
+    <header><h1 id="record-title">本户调查记录</h1><p id="record-label" role="status">正在读取已存记录…</p><p id="record-description"></p></header>
+    <div id="record-notes"></div>
+    <button id="show-record-photos" type="button" hidden>在本页看照片</button>
+    <p id="record-progress" role="status"></p>
+    <div id="record-photos" class="grid"></div>
+  </main>
+  <main id="combined" hidden>
+    <h1>多街选区实拍与反馈</h1>
+    <p id="combined-progress" role="status">正在读取照片和户位记录…</p>
+    <div id="street-groups"></div>
+  </main>
+  <template id="street-group">
+    <section class="street-group">
+      <h2></h2><p class="street-metrics"></p><p class="street-readings" hidden></p>
+      <nav class="controls"><a class="street-map">选区结果</a><a class="street-photos">照片与反馈 URL</a></nav>
+      <details hidden><summary></summary><p role="status"></p><div class="grid"></div></details>
+    </section>
+  </template>
+  <template id="photo-card">
+    <article>
+      <div class="card-head"><h2></h2><span class="read"></span></div>
+      <div class="image-wrap"><a class="image-link" target="_blank" rel="noopener noreferrer"><img alt="街景取景照片"></a><span class="image-status">正在取回照片…</span></div>
+      <div class="card-body">
+        <p class="camera"></p><p class="door-note" hidden></p><p class="image-note" hidden></p><p class="feedback"></p>
+        <a class="photo-link" target="_blank" rel="noopener noreferrer">打开单张 · 调角度和反馈</a>
+        <code></code><p class="copyright">© Google Street View</p>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

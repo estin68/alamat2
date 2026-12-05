@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08131b">
+  <title>Your Alamat Code</title>
+  <link rel="stylesheet" href="/alamat/beta.css">
+  <script src="/alamat/entrance-preview.js" defer></script>
+  <script src="/alamat/entrance-review.js" defer></script>
+  <script defer src="/alamat/address.js"></script>
+</head>
+<body class="landing claim-page">
+  <header class="public-header public-width">
+    <a class="wordmark public-brand" href="/" aria-label="Alamat home"><img src="/alamat/scan-mark.webp" width="34" height="34" alt="">alamat.</a>
+    <nav aria-label="Main"><a class="saved-link" href="/">Back to home</a></nav>
+  </header>
+  <main class="public-hero claim-frame" aria-labelledby="claim-heading">
+    <div class="public-width">
+      <div class="resident-entry claim-entry">
+        <p id="claim-stage" class="claim-stage" hidden></p>
+        <h1 id="claim-heading"><span id="claim-title">Your Alamat</span><br><strong id="claim-accent">Code.</strong></h1>
+        <p id="status" class="claim-description" role="status" aria-live="polite">Opening your Alamat Code…</p>
+
+        <form id="address-form" class="resident-form claim-form" method="post" hidden>
+          <label for="address">Malaysian address</label>
+          <textarea id="address" name="address" required maxlength="500" rows="3" autocomplete="street-address"
+            placeholder="House number, Jalan, Taman, postcode"></textarea>
+          <button class="resident-cta" type="submit">Request my code</button>
+        </form>
+
+        <section id="confirm-panel" hidden>
+          <button id="confirm" class="resident-cta" type="button">Confirm and reveal my code</button>
+        </section>
+
+        <ul id="issues" class="claim-issues" hidden></ul>
+
+        <section id="entrance-review" class="entrance-review" aria-label="Add entrance details" hidden>
+          <p id="review-address" class="review-address"></p>
+          <div class="review-choices">
+            <button id="choose-pin" class="review-choice" type="button" aria-expanded="false" aria-controls="entrance-map-actions">
+              <span class="review-icon review-icon-pin" aria-hidden="true"></span>
+              <span><strong>Confirm on the map</strong><span>Mark where your gate meets the street.</span></span>
+            </button>
+            <button id="choose-photo" class="review-choice" type="button" aria-expanded="false" aria-controls="entrance-photo-form">
+              <span class="review-icon review-icon-photo" aria-hidden="true"></span>
+              <span><strong>Upload a real photo</strong><span>Show the house number and gate in one photo.</span></span>
+            </button>
+          </div>
+          <form id="entrance-photo-form" class="review-photo-form" hidden>
+            <label for="entrance-photo">Choose an entrance photo</label>
+            <input id="entrance-photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+            <p>JPEG, PNG or WebP up to 8 MB. Only the pilot team can see your upload.</p>
+            <p class="review-feedback" role="status" tabindex="-1"></p>
+            <button class="resident-cta" type="submit">Submit photo</button>
+          </form>
+        </section>
+
+        <div id="request-reference" class="claim-card" hidden>
+          <div class="claim-card-value">
+            <span class="claim-label">Request reference</span>
+            <strong id="request-id" class="claim-reference"></strong>
+          </div>
+          <button id="copy-reference" class="claim-copy" type="button">Copy reference</button>
+        </div>
+
+        <section id="verified" hidden>
+          <div class="claim-card claim-code-card">
+            <div class="claim-card-value">
+              <span class="claim-label">Alamat Code</span>
+              <code id="alamat-code"></code>
+            </div>
+            <button id="copy-code" class="claim-copy" type="button">Copy code</button>
+          </div>
+          <dl class="claim-details">
+            <div class="claim-postal-address"><dt>Address</dt><dd id="approved-address"></dd></div>
+            <div><dt>Approach street</dt><dd id="approach"></dd></div>
+            <div><dt>Gate coordinates</dt><dd id="gate"></dd></div>
+            <div id="recognition-row" hidden><dt>How to spot the entrance</dt><dd id="recognition-hint"></dd></div>
+            <div id="handoff-row" hidden><dt>Delivery instructions</dt><dd id="handoff-notes"></dd></div>
+          </dl>
+          <details id="delivery-edit" hidden>
+            <summary>Edit delivery details</summary>
+            <form id="delivery-form" class="review-photo-form">
+              <label for="recognition-input">How to spot your entrance</label>
+              <textarea id="recognition-input" rows="2" maxlength="200"></textarea>
+              <label for="handoff-input">Instructions for the courier</label>
+              <textarea id="handoff-input" rows="2" maxlength="240"></textarea>
+              <button id="save-delivery" type="submit" class="resident-cta">Save delivery details</button>
+              <p id="delivery-status" role="status"></p>
+            </form>
+          </details>
+          <p id="merchant" class="claim-merchant" hidden></p>
+          <button id="approve" class="resident-cta" type="button" hidden>Share for this checkout</button>
+        </section>
+
+        <p id="copy-status" class="claim-copy-status" role="status" aria-live="polite"></p>
+        <noscript>Enable JavaScript to use Alamat.</noscript>
+      </div>
+    </div>
+    <section id="entrance-map-panel" class="review-map-panel" aria-labelledby="review-map-title" hidden>
+      <header class="review-map-header">
+        <div>
+          <p id="review-map-stage" class="claim-stage"></p>
+          <h2 id="review-map-title"></h2>
+        </div>
+        <button id="map-extent" class="claim-copy review-map-extent" type="button" aria-controls="entrance-map" hidden>Show whole street</button>
+      </header>
+      <div class="review-map">
+        <canvas id="entrance-map" aria-label="Street map" aria-describedby="map-reference-note map-instructions"></canvas>
+        <span class="review-map-north" aria-hidden="true">↑ N</span>
+      </div>
+      <div class="review-map-meta">
+        <span><i aria-hidden="true"></i> Matched street</span>
+        <span class="review-map-credit">
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+          <a href="https://docs.overturemaps.org/attribution/#buildings" target="_blank" rel="noopener noreferrer">Overture Maps Foundation</a>
+        </span>
+      </div>
+      <p id="map-reference-note" class="review-map-note" hidden></p>
+      <form id="entrance-map-actions" class="review-map-actions" hidden>
+        <p id="map-instructions">Tap the gate on the map. With a keyboard, focus the map, use the arrow keys, then press Enter to place the pin.</p>
+        <p id="pin-status" class="review-feedback" role="status" tabindex="-1"></p>
+        <button id="submit-pin" class="resident-cta" type="submit" disabled>Submit entrance pin</button>
+      </form>
+    </section>
+    <div id="entrance-preview" class="entrance-preview claim-entrance-preview" hidden></div>
+    <figure id="example-gates" class="gate-photo claim-photo">
+      <img src="/alamat/gates-night.webp" alt="" width="1402" height="1122" fetchpriority="high">
+      <figcaption>Illustrated example</figcaption>
+    </figure>
+  </main>
+</body>
+</html>

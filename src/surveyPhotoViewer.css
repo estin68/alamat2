@@ -1,0 +1,138 @@
+button.survey-photo-preview {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  text-align: start;
+  cursor: zoom-in;
+}
+.survey-photo-preview .plate-mark { pointer-events: none; }
+.survey-photo-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: #1c2826df;
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.survey-photo-dialog {
+  width: min(1120px, calc(100% - 28px));
+  height: min(1060px, calc(100dvh - 28px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d4dfd5;
+  border-radius: 14px;
+  background: var(--paper);
+  color: #202d28;
+  box-shadow: 0 24px 72px #0d18165c;
+}
+.survey-photo-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.survey-photo-dialog::backdrop { background: #14282098; }
+.survey-photo-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+}
+.survey-photo-toolbar h2 { font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
+.survey-photo-caption { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; min-width: 0; }
+.survey-photo-count { white-space: nowrap; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.survey-photo-controls { display: flex; align-items: center; gap: 5px; }
+.survey-photo-controls button, .survey-photo-close {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 6px;
+}
+.survey-photo-controls .survey-photo-fit { padding-inline: 9px; }
+.survey-photo-scale { min-width: 4ch; text-align: center; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.survey-photo-body { position: relative; min-height: 0; }
+.survey-photo-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #192321;
+  color: #f3f6f2;
+  touch-action: none;
+  user-select: none;
+}
+.survey-photo-stage[data-zoomed="true"] { cursor: grab; }
+.survey-photo-stage[data-zoomed="true"]:active { cursor: grabbing; }
+.survey-photo-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.survey-photo-stage p { color: inherit; font-size: .9rem; }
+.survey-gate-posts { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.boundary-evidence .gate-reference-photo { position: relative; display: block; }
+.gate-reference-photo img { display: block; }
+.survey-photo-nav {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #f7fff35c;
+  border-radius: 50%;
+  background: #172722e0;
+  color: #fff;
+}
+.survey-photo-nav.previous { left: 10px; }
+.survey-photo-nav.next { right: 10px; }
+.survey-photo-nav:hover:not([aria-disabled="true"]) { background: #244b3a; }
+.survey-photo-nav[aria-disabled="true"],
+.survey-photo-nav[aria-disabled="true"]:hover { background: #172722a3; color: #dfede3; opacity: .45; cursor: default; }
+.survey-photo-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 10px 16px;
+  font-size: .82rem;
+  color: var(--muted);
+}
+.survey-photo-footer p { margin: 0; font-size: inherit; }
+.survey-photo-files { display: flex; align-items: center; gap: 12px; }
+.survey-photo-files button { min-height: 32px; padding: 4px 7px; color: var(--accent); font-size: inherit; }
+.photo-help-touch { display: none; }
+
+@media (pointer: coarse) {
+  .photo-help-pointer { display: none; }
+  .photo-help-touch { display: inline; }
+  .survey-photo-controls button, .survey-photo-close { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 540px) {
+  .survey-photo-dialog { width: calc(100% - 16px); height: calc(100dvh - 16px); }
+  .survey-photo-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 9px 10px 9px 12px; }
+  .survey-photo-close { grid-column: 2; grid-row: 1; }
+  .survey-photo-controls { grid-row: 2; grid-column: 1 / -1; }
+}

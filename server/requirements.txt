@@ -1,0 +1,11 @@
+overturemaps
+Pillow
+Shapely>=2.1
+onnxruntime==1.27.0
+rapidocr==3.10.0
+numpy
+opencv-python-headless
+rasterio>=1.4,<2
+httpx
+mcp>=1.26,<2
+openai-agents>=0.26,<1

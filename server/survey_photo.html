@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>选区取景照片 · alamat</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17342c; background: #f5f5ef; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 920px; margin: 0 auto; padding: 24px 20px 48px; }
+    header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 18px; }
+    h1 { font-size: clamp(1.35rem, 4vw, 2rem); margin: 0; }
+    header a { color: #1a5740; font-weight: 650; text-underline-offset: 3px; }
+    #status { margin: 0 0 18px; }
+    figure { margin: 0; padding: 14px; border-radius: 14px; background: white; box-shadow: 0 3px 20px #17342c14; }
+    .photo-stage { position: relative; width: min(100%, 700px); aspect-ratio: 1; margin: auto; overflow: hidden; background: #e8eee6; }
+    .photo-stage img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: grab; touch-action: none; user-select: none; }
+    .photo-stage.dragging img { cursor: grabbing; }
+    .photo-stage.busy img { cursor: progress; }
+    .drag-hint { position: absolute; top: 12px; left: 12px; max-width: calc(100% - 24px); padding: 7px 10px; border-radius: 8px; background: #17342cde; color: white; font-size: .82rem; pointer-events: none; }
+    .step-button { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); min-height: 64px; padding: 8px 10px; border: 0; color: white; background: #17342cdb; box-shadow: 0 2px 10px #102a2240; }
+    .step-button.left { left: 8px; }
+    .step-button.right { right: 8px; }
+    .step-button span { display: block; font-size: .72rem; }
+    .photo-tools { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; padding: 6px; border-radius: 10px; background: #17342cdb; z-index: 2; }
+    .photo-tools button { min-width: 38px; padding: 7px 9px; border: 0; color: #17342c; background: white; }
+    .photo-tools .primary { color: white; background: #1a5740; box-shadow: inset 0 0 0 1px #a5d9b7; }
+    #step-status, #retake-status { margin: 10px auto 0; max-width: 700px; line-height: 1.5; }
+    #step-status.error { color: #8e3e2d; }
+    #retake-status.error { color: #8e3e2d; }
+    #retake-link { display: block; margin: 8px auto 0; max-width: 700px; color: #1a5740; font-weight: 650; overflow-wrap: anywhere; }
+    figcaption { margin: 12px auto 0; max-width: 700px; line-height: 1.5; }
+    .details { display: flex; gap: 8px 16px; flex-wrap: wrap; margin: 14px 0; }
+    .details span { padding: 6px 10px; border-radius: 8px; background: #e8f0e9; }
+    .url { margin-top: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+    code { user-select: all; }
+    .camera { max-width: 700px; margin: 18px auto; padding: 20px; border: 1px solid #cbded2; border-radius: 14px; background: #eef6ee; }
+    .camera h2 { margin: 0 0 5px; font-size: 1.2rem; }
+    .camera p { margin: 0 0 14px; color: #4c6357; line-height: 1.5; }
+    .camera-grid { display: grid; gap: 14px; }
+    .camera-grid label { display: block; font-weight: 650; }
+    .camera-grid output { float: right; font-variant-numeric: tabular-nums; }
+    .camera-grid input { display: block; width: 100%; margin: 8px 0 0; accent-color: #1a5740; }
+    #angle-status.error { color: #8e3e2d; }
+    #saved-angle { margin: 12px 0 0; font-weight: 650; }
+    .review { max-width: 700px; margin: 22px auto 0; padding: 20px; border: 1px solid #d5ded2; border-radius: 14px; background: white; }
+    .review h2 { margin: 0 0 5px; font-size: 1.2rem; }
+    .review p { margin: 0 0 15px; color: #4c6357; line-height: 1.5; }
+    fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+    legend { font-weight: 650; margin-bottom: 8px; }
+    .choice { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid #d5ded2; border-radius: 8px; cursor: pointer; }
+    .choice:has(input:checked) { background: #e8f3e8; border-color: #649879; }
+    .choice:has(input:disabled) { color: #667970; opacity: .65; cursor: default; }
+    input[type=radio] { accent-color: #1a5740; margin: 0; flex: none; }
+    .entry { display: block; margin-top: 15px; font-weight: 600; }
+    .entry input, .entry textarea { display: block; width: 100%; margin-top: 5px; padding: 9px 10px; border: 1px solid #aebfb1; border-radius: 8px; background: #f8faf6; color: inherit; font: inherit; font-weight: 400; }
+    .entry textarea { min-height: 90px; resize: vertical; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button { padding: 9px 13px; border: 1px solid #d5ded2; border-radius: 8px; background: white; color: #17342c; font: inherit; font-weight: 650; cursor: pointer; }
+    button.primary { background: #1a5740; border-color: #1a5740; color: white; }
+    button:disabled { cursor: default; opacity: .6; }
+    #feedback-status { color: #4c6357; }
+    #feedback-status.error { color: #8e3e2d; }
+    :focus-visible { outline: 2px solid #226340; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) { fieldset { grid-template-columns: 1fr; } .review { padding: 16px; } }
+  </style>
+  <script type="module" src="/alamat/survey-photo.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>选区取景照片</h1><span id="photo-label"></span><a id="batch-link" hidden>查看同批照片</a><a href="#camera-panel">调整角度 ↓</a><a href="#photo-review">填写反馈 ↓</a></header>
+    <p id="status" role="status">正在读取调查时的取景照片…</p>
+    <figure hidden id="photo-figure">
+      <div class="photo-stage" id="photo-stage">
+        <img id="photo-image" alt="街景门面照片" draggable="false">
+        <span class="drag-hint" id="drag-hint">拖动转镜头 · 左右箭头沿街走一步 · 滚轮缩放</span>
+        <button class="step-button left" id="step-left" type="button" aria-label="沿街向左移动一步">←<span>走一步</span></button>
+        <button class="step-button right" id="step-right" type="button" aria-label="沿街向右移动一步">→<span>走一步</span></button>
+        <div class="photo-tools" aria-label="照片取景工具">
+          <button id="zoom-out" type="button" aria-label="缩小视角">－</button>
+          <button id="zoom-in" type="button" aria-label="放大视角">＋</button>
+          <button id="retake-photo" class="primary" type="button">重拍并识别</button>
+        </div>
+      </div>
+      <figcaption id="photo-caption"></figcaption>
+      <p id="step-status" role="status"></p>
+      <p id="retake-status" role="status"></p>
+      <a id="retake-link" hidden></a>
+    </figure>
+    <section class="camera" id="camera-panel" hidden>
+      <h2>调整这张照片的角度</h2>
+      <p>拖动照片可转动镜头，左右箭头可沿街移动到下一张真实街景。新机位先显示广角，再按需要缩放并「重拍并识别」。</p>
+      <div class="camera-grid">
+        <label>左右转动 <output id="heading-value"></output>
+          <input id="heading-offset" type="range" min="-60" max="60" step="0.5" value="0">
+        </label>
+        <label>上下俯仰 <output id="pitch-value"></output>
+          <input id="pitch-offset" type="range" min="-25" max="25" step="0.5" value="0">
+        </label>
+        <label>视角／缩放 <output id="fov-value"></output>
+          <input id="fov-control" type="range" min="8" max="90" step="1" value="40">
+        </label>
+      </div>
+      <div class="actions">
+        <button id="preview-angle" type="button">预览这个角度</button>
+        <button id="restore-angle" type="button">看原图并重置</button>
+        <button id="save-angle" class="primary" type="button" disabled>保存推荐角度</button>
+        <span id="angle-status" role="status"></span>
+      </div>
+      <p id="saved-angle" hidden></p>
+    </section>
+    <div id="photo-details" class="details" aria-label="取景参数"></div>
+    <p class="url">照片 URL：<code id="photo-url"></code></p>
+    <section class="review" id="photo-review" hidden>
+      <h2>原照片的门牌反馈</h2>
+      <p>请根据原照片判断门牌读数，也可以在备注里告诉我希望怎样调整取景范围。</p>
+      <p id="review-image-note" hidden></p>
+      <form id="feedback-form">
+        <fieldset>
+          <legend>你的判断</legend>
+          <label class="choice"><input type="radio" name="action" value="correct">门牌号正确</label>
+          <label class="choice"><input type="radio" name="action" value="unreadable">这一张看不到门牌</label>
+          <label class="choice"><input type="radio" name="action" value="missed">看得到，系统漏读或读错</label>
+          <label class="choice"><input type="radio" name="action" value="streetview_missing">街景没拍到入口 · 只能推测</label>
+          <label class="choice"><input type="radio" name="action" value="other">其他取景问题</label>
+        </fieldset>
+        <p id="inference-note" hidden>保存后会在调查数据库标记为「街景未拍到，只能推测」，不会把门牌当作实拍确认。</p>
+        <label class="entry" id="correction-entry" hidden>你看到的门牌号
+          <input type="text" name="literal" maxlength="32" placeholder="例如 52 或 60/2" autocomplete="off">
+        </label>
+        <label class="entry">备注：希望怎样调整拍摄？
+          <textarea name="note" maxlength="1000" placeholder="例如镜头向左 15°、离门更近、把整排大门拍进去"></textarea>
+        </label>
+        <div class="actions">
+          <button class="primary" type="submit">✓ 保存反馈</button>
+          <button id="feedback-reset" type="button" hidden>撤回为待复查</button>
+          <span id="feedback-status" role="status"></span>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

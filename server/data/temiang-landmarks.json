@@ -1,0 +1,8 @@
+{
+  "source": "Overture Maps Places",
+  "places": [
+    {"id": "af02034c-f020-4411-94dd-f0e96017dd96", "name": "珍寶港式点心", "aliases": ["珍寶港式點心"], "street": "Jalan Desa Temiang 1", "point": [101.93593, 2.75986]},
+    {"id": "fcaad37e-6e35-4049-a69d-95cc6d7a39ab", "name": "红茶園素食馆CoronationRestaurant", "aliases": ["Coronation Restaurant", "红茶園素食馆"], "street": "Jalan Desa Temiang 1", "point": [101.93609, 2.75953]},
+    {"id": "72f3ef0c-2054-47a9-8341-e1bb845c23ab", "name": "Sk audio accessories", "street": "Jalan Desa Temiang 2", "point": [101.93504, 2.76017]}
+  ]
+}

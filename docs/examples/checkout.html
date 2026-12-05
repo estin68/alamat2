@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alamat checkout example</title>
+  <style>
+    body { max-width: 38rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+    label { display: block; margin-top: .75rem; }
+    input { box-sizing: border-box; display: block; width: 100%; padding: .5rem; font: inherit; }
+    button { margin: .75rem .4rem .35rem 0; padding: .45rem .75rem; font: inherit; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="shop">Example checkout</h1>
+    <form id="checkout">
+      <p>Delivery country: Malaysia</p>
+      <input type="hidden" name="countryCode" value="MY">
+      <label>Address <input name="address" autocomplete="shipping address-line1" required></label>
+      <label>Address line 2 <input name="address2" autocomplete="shipping address-line2"></label>
+      <label>Postcode <input name="postcode" autocomplete="postal-code" inputmode="numeric"></label>
+      <label>City <input name="city" autocomplete="shipping address-level2"></label>
+      <label>State <input name="state" autocomplete="shipping address-level1"></label>
+      <button type="submit">Continue</button>
+      <p id="feedback"></p>
+    </form>
+    <pre id="receipt" role="status"></pre>
+  </main>
+  <script>
+    const isShopB = location.port === '8122';
+    document.querySelector('#shop').textContent = isShopB ? 'Demo Shop B' : 'Demo Shop A';
+    const form = document.querySelector('#checkout');
+    const receipt = document.querySelector('#receipt');
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      receipt.textContent = JSON.stringify(Object.fromEntries(new FormData(form)), null, 2);
+    });
+
+    const requestedPort = new URLSearchParams(location.search).get('alamatPort');
+    const alamatPort = /^\d{1,5}$/.test(requestedPort ?? '') && Number(requestedPort) > 0
+      && Number(requestedPort) <= 65535 ? Number(requestedPort) : 8101;
+    const embed = document.createElement('script');
+    embed.src = 'http://127.0.0.1:' + alamatPort + '/v1/checkout.v1.js?rev=4';
+    Object.assign(embed.dataset, {
+      alamatSite: isShopB ? 'demo-shop-b' : 'demo-shop-a',
+      alamatForm: '#checkout',
+      alamatAddress: '[name="address"]',
+      alamatPostcode: '[name="postcode"]',
+      alamatAddress2: '[name="address2"]',
+      alamatCity: '[name="city"]',
+      alamatState: '[name="state"]',
+      alamatCountry: '[name="countryCode"]',
+      alamatFeedback: '#feedback',
+      alamatAutofill: 'true',
+    });
+    embed.addEventListener('error', () => {
+      receipt.textContent = 'Start the local Alamat address service on port ' + alamatPort + '.';
+    });
+    document.body.append(embed);
+  </script>
+</body>
+</html>

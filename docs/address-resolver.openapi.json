@@ -1,0 +1,2565 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Alamat Address API",
+    "version": "1.0.0",
+    "description": "Address checking, pilot entrance resolution, resident claims and one-time checkout authorization. Malaysian addresses only."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8101"
+    }
+  ],
+  "paths": {
+    "/v1/addresses/check": {
+      "post": {
+        "operationId": "check_address",
+        "summary": "Check a Malaysian address for missing or conflicting components",
+        "description": "Use quick mode for local rules and postcode data while editing. Submit mode may send the address to Google if enabled. Stop checkout on unsupported_country, country_unverified, invalid_postcode, conflicting_postcode, postcode_locality_mismatch, pilot_city_mismatch or pilot_state_mismatch. Show ordinary address suggestions for confirmation.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Address feedback",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "tags": [
+          "Address engine"
+        ]
+      }
+    },
+    "/v1/addresses/resolve": {
+      "post": {
+        "operationId": "resolve_address",
+        "summary": "Find the verified entrance for a Malaysian pilot address",
+        "description": "A verified gate requires a matching Taman or postcode in the address. An included city or state must agree with the pilot postcode. Present the returned question when clarification is needed, then retry with the clarified address. Only resolved results include a verified gate and approach street.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Address resolution outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolveResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "tags": [
+          "Address engine"
+        ]
+      }
+    },
+    "/v1/checkout.v1.js": {
+      "get": {
+        "operationId": "get_checkout_script",
+        "tags": [
+          "Merchant checkout"
+        ],
+        "summary": "Serve the checkout script",
+        "parameters": [
+          {
+            "name": "rev",
+            "in": "query",
+            "description": "Optional revision marker for refreshing a cached script.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Static asset",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/alamat/address": {
+      "get": {
+        "operationId": "get_address_page",
+        "tags": [
+          "Hosted claims"
+        ],
+        "summary": "Serve the address page",
+        "responses": {
+          "200": {
+            "description": "Static asset",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/alamat/address.js": {
+      "get": {
+        "operationId": "get_address_page_script",
+        "tags": [
+          "Hosted claims"
+        ],
+        "summary": "Serve the address page script",
+        "responses": {
+          "200": {
+            "description": "Static asset",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/checkout/{siteId}/check": {
+      "parameters": [
+        {
+          "name": "siteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          }
+        },
+        {
+          "name": "Origin",
+          "in": "header",
+          "required": true,
+          "description": "An exact origin registered for siteId. Set by the browser.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "options": {
+        "operationId": "checkout_address_check_preflight",
+        "tags": [
+          "Merchant checkout"
+        ],
+        "summary": "Check cross-origin permission",
+        "parameters": [
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "description": "The requested method.",
+            "schema": {
+              "const": "POST"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Origin allowed.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "The matched registered origin.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "const": "POST"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "const": "Content-Type"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "schema": {
+                  "const": "600"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "checkout_address_check",
+        "tags": [
+          "Merchant checkout"
+        ],
+        "summary": "Check a checkout address",
+        "description": "Requires a registered site origin. Submit mode may use Google when enabled for the site. Stop checkout when the country is unsupported or unconfirmed, the postcode format is invalid, or the postcode, city and state conflict.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Checkout outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "Request rate exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next rate window.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/checkout/{siteId}/alamat/start": {
+      "parameters": [
+        {
+          "name": "siteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          }
+        },
+        {
+          "name": "Origin",
+          "in": "header",
+          "required": true,
+          "description": "An exact origin registered for siteId. Set by the browser.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "options": {
+        "operationId": "start_checkout_claim_preflight",
+        "tags": [
+          "Merchant checkout"
+        ],
+        "summary": "Check cross-origin permission",
+        "parameters": [
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "description": "The requested method.",
+            "schema": {
+              "const": "POST"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Origin allowed.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "The matched registered origin.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "const": "POST"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "const": "Content-Type"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "schema": {
+                  "const": "600"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "start_checkout_claim",
+        "tags": [
+          "Merchant checkout"
+        ],
+        "summary": "Start an Alamat checkout session",
+        "description": "The site must enable Alamat Code and have a display name. Submit an address, a code, or an empty object to use the saved address. Entered addresses must pass the country check, which may use Google when enabled for the site. Malformed codes return invalid_alamat_code. Incorrect check characters return invalid_code_checksum. Both errors use HTTP 400. Open /alamat/address#request=<viewToken> in a first-party window.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Checkout outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "Request rate exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next rate window.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "description": "Address is outside Malaysia or the country cannot be confirmed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/checkout/{siteId}/alamat/redeem": {
+      "parameters": [
+        {
+          "name": "siteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          }
+        },
+        {
+          "name": "Origin",
+          "in": "header",
+          "required": true,
+          "description": "An exact origin registered for siteId. Set by the browser.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "options": {
+        "operationId": "redeem_checkout_address_preflight",
+        "tags": [
+          "Merchant checkout"
+        ],
+        "summary": "Check cross-origin permission",
+        "parameters": [
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "description": "The requested method.",
+            "schema": {
+              "const": "POST"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Origin allowed.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "The matched registered origin.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "const": "POST"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "const": "Content-Type"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "schema": {
+                  "const": "600"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "redeem_checkout_address",
+        "tags": [
+          "Merchant checkout"
+        ],
+        "summary": "Retrieve the address authorized for this checkout",
+        "description": "Poll with the checkout token within the original site and origin. The released result is returned once, for up to 15 minutes after approval.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRedeemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Checkout outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "Request rate exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next rate window.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/claim/preview": {
+      "post": {
+        "operationId": "preview_alamat_claim",
+        "tags": [
+          "Hosted claims"
+        ],
+        "summary": "Check a Malaysian address for beta coverage",
+        "description": "Run the local checker and look up pilot coverage without creating an application.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Exact public Alamat origin, such as https://alamat.example. Set by the browser.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimAddress"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pilot admission status and any address issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/claim/start": {
+      "post": {
+        "operationId": "start_alamat_claim",
+        "tags": [
+          "Hosted claims"
+        ],
+        "summary": "Create an address claim request",
+        "description": "Check whether the entered address is in Malaysia before storing it. Beta mode uses local data to admit pilot addresses and addresses on surveyed streets eligible for entrance review.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimAddress"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Claim outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "Request rate exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next rate window.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "description": "Country could not be confirmed, or beta admission requires correction or pilot coverage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Exact public Alamat origin, such as https://alamat.example. Set by the browser.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": []
+      }
+    },
+    "/v1/claim/status": {
+      "post": {
+        "operationId": "status_alamat_claim",
+        "tags": [
+          "Hosted claims"
+        ],
+        "summary": "Read a claim or a saved address",
+        "description": "A view token returns the request state. An empty object returns the saved address from the first-party cookie. Verified delivery fields require an eligible resident session.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ViewRequest"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {}
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Claim outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "Request rate exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next rate window.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Exact public Alamat origin, such as https://alamat.example. Set by the browser.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "residentCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/claim/entrance-evidence": {
+      "post": {
+        "operationId": "submit_alamat_entrance_evidence",
+        "tags": [
+          "Hosted claims"
+        ],
+        "summary": "Submit a private photo or map pin for a surveyed street",
+        "description": "Requires the exact public Alamat Origin and the unexpired request view token. The evidence is for manual review. Repeated submissions keep the first accepted evidence.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "viewToken",
+                      "photo"
+                    ],
+                    "properties": {
+                      "viewToken": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{43}$"
+                      },
+                      "photo": {
+                        "type": "string",
+                        "contentEncoding": "base64",
+                        "maxLength": 11184812,
+                        "description": "Base64-encoded JPEG, PNG or WebP, up to 8 MiB before encoding."
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "viewToken",
+                      "pin"
+                    ],
+                    "properties": {
+                      "viewToken": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{43}$"
+                      },
+                      "pin": {
+                        "$ref": "#/components/schemas/Entrance"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pending review with the saved evidence type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/claim/confirm": {
+      "post": {
+        "operationId": "confirm_alamat_claim",
+        "tags": [
+          "Hosted claims"
+        ],
+        "summary": "Use a one-time resident invitation",
+        "description": "Confirm an operator-reviewed resident and entrance. Consume the invitation and rotate the request view token. Set the resident session cookie.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Claim outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimConfirmed"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "alamat_resident, HttpOnly, SameSite=Lax, Path=/v1/claim, Max-Age=2592000. Secure on HTTPS.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "Request rate exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next rate window.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Exact public Alamat origin, such as https://alamat.example. Set by the browser.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": []
+      }
+    },
+    "/v1/claim/approve": {
+      "post": {
+        "operationId": "approve_alamat_claim",
+        "tags": [
+          "Hosted claims"
+        ],
+        "summary": "Approve sharing for this checkout",
+        "description": "Snapshot the verified address, entrance, and approach for the named checkout. Requires the resident session bound to the request.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Claim outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "approved"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "Request rate exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next rate window.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Exact public Alamat origin, such as https://alamat.example. Set by the browser.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "residentCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/claim/entrance-media/{assetKey}": {
+      "get": {
+        "operationId": "get_claim_entrance_photo",
+        "tags": [
+          "Hosted claims"
+        ],
+        "security": [],
+        "summary": "Read an approved entrance photo",
+        "description": "Resident-only photos require a live session for the same verified entrance. The URL itself grants no access.",
+        "parameters": [
+          {
+            "name": "assetKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Approved WebP photo, private and no-store.",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "residentCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "alamat_resident",
+        "description": "First-party HttpOnly cookie set after successful resident confirmation."
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Request, authorization or service error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "CheckRequest": {
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "postcode": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "mode": {
+            "enum": [
+              "quick",
+              "submit"
+            ],
+            "default": "quick"
+          },
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$",
+            "description": "Optional two-letter country code. MY is the supported country. Other declared countries are rejected.",
+            "examples": [
+              "MY"
+            ]
+          }
+        }
+      },
+      "CheckResult": {
+        "type": "object",
+        "required": [
+          "status",
+          "source",
+          "issues"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "ok",
+              "fix",
+              "confirm",
+              "unverified"
+            ]
+          },
+          "source": {
+            "enum": [
+              "local",
+              "google"
+            ]
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "enum": [
+                    "address",
+                    "houseNumber",
+                    "street",
+                    "postcode",
+                    "city",
+                    "state",
+                    "countryCode"
+                  ]
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "suggestedAddress": {
+            "type": "string"
+          }
+        }
+      },
+      "ResolveRequest": {
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "The original address text. To resolve a verified entrance, include its house number, street and matching Taman or postcode.",
+            "examples": [
+              "Jln Murni 3, No. 28, Seri Murni"
+            ]
+          },
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$",
+            "description": "Optional two-letter country code. MY is the supported country. Other declared countries are rejected.",
+            "examples": [
+              "MY"
+            ]
+          }
+        }
+      },
+      "ResolveResult": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "resolved",
+              "needs_clarification",
+              "needs_verification",
+              "not_found"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string",
+            "description": "One follow-up question for the user, in English."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Opaque identifier for the verified address."
+          },
+          "alamatCode": {
+            "type": "string",
+            "pattern": "^ALM-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z])?$",
+            "description": "Permanent entrance code. The check character is present on newly issued codes."
+          },
+          "address": {
+            "type": "object",
+            "required": [
+              "houseNumber",
+              "street",
+              "locality",
+              "postcode",
+              "countryCode"
+            ],
+            "properties": {
+              "houseNumber": {
+                "type": "string",
+                "pattern": "^[0-9]{1,8}[A-Z]?$"
+              },
+              "street": {
+                "type": "string",
+                "description": "Postal street name."
+              },
+              "locality": {
+                "type": "string"
+              },
+              "postcode": {
+                "type": "string",
+                "pattern": "^[0-9]{5}$"
+              },
+              "countryCode": {
+                "const": "MY"
+              }
+            }
+          },
+          "entrance": {
+            "type": "object",
+            "required": [
+              "lat",
+              "lng"
+            ],
+            "description": "WGS84 coordinates of the verified gate.",
+            "properties": {
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lng": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "approachStreet": {
+            "type": "string",
+            "description": "Verified street from which the driver can reach the gate."
+          },
+          "evidence": {
+            "type": "object",
+            "required": [
+              "source",
+              "checkedAt"
+            ],
+            "properties": {
+              "source": {
+                "enum": [
+                  "field_check",
+                  "resident_confirmation",
+                  "reviewed_imagery"
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "resolved"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "addressId",
+                "address",
+                "entrance",
+                "approachStreet",
+                "evidence"
+              ]
+            },
+            "else": {
+              "required": [
+                "reason"
+              ],
+              "properties": {
+                "addressId": false,
+                "alamatCode": false,
+                "entrance": false,
+                "approachStreet": false,
+                "evidence": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "needs_clarification"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "question"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "needs_verification"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "address"
+              ]
+            }
+          }
+        ]
+      },
+      "AlamatCode": {
+        "type": "string",
+        "pattern": "^ALM-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z])?$",
+        "description": "Permanent entrance code. The check character is present on newly issued codes."
+      },
+      "CanonicalAddress": {
+        "type": "object",
+        "required": [
+          "houseNumber",
+          "street",
+          "locality",
+          "postcode",
+          "countryCode"
+        ],
+        "properties": {
+          "houseNumber": {
+            "type": "string",
+            "pattern": "^[0-9]{1,8}[A-Z]?$"
+          },
+          "street": {
+            "type": "string",
+            "description": "Postal street name."
+          },
+          "locality": {
+            "type": "string",
+            "description": "Neighbourhood or district such as Taman Seri Murni."
+          },
+          "postcode": {
+            "type": "string",
+            "pattern": "^[0-9]{5}$"
+          },
+          "countryCode": {
+            "const": "MY"
+          },
+          "city": {
+            "type": "string",
+            "description": "Postal city if uniquely known on checkout release."
+          },
+          "state": {
+            "type": "string",
+            "description": "Postal state if uniquely known on checkout release."
+          }
+        }
+      },
+      "Entrance": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "description": "WGS84 coordinates of the verified gate.",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        }
+      },
+      "ClaimAddress": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "postcode": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$",
+            "description": "Optional two-letter country code. MY is the supported country. Other declared countries are rejected.",
+            "examples": [
+              "MY"
+            ]
+          }
+        }
+      },
+      "CheckoutStartRequest": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ClaimAddress"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 11,
+                "maxLength": 24,
+                "description": "Alamat Code in legacy or check-character format. Case-insensitive, with optional hyphens or spaces between groups.",
+                "examples": [
+                  "ALM-1234-5678-M",
+                  "ALM-7K3D-P9WX"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {}
+          }
+        ]
+      },
+      "ClaimStarted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "viewToken",
+          "issues"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          },
+          "viewToken": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque secret. Keep out of logs and URLs sent to a server."
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "enum": [
+                    "address",
+                    "houseNumber",
+                    "street",
+                    "postcode",
+                    "city",
+                    "state",
+                    "countryCode"
+                  ]
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CheckoutStarted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "viewToken",
+          "checkoutToken"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          },
+          "viewToken": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque secret. Keep out of logs and URLs sent to a server."
+          },
+          "checkoutToken": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque secret. Keep out of logs and URLs sent to a server."
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "enum": [
+                    "address",
+                    "houseNumber",
+                    "street",
+                    "postcode",
+                    "city",
+                    "state",
+                    "countryCode"
+                  ]
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ViewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "viewToken"
+        ],
+        "properties": {
+          "viewToken": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque secret. Keep out of logs and URLs sent to a server."
+          }
+        }
+      },
+      "InviteRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "invite"
+        ],
+        "properties": {
+          "invite": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque secret. Keep out of logs and URLs sent to a server."
+          }
+        }
+      },
+      "CheckoutRedeemRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checkoutToken"
+        ],
+        "properties": {
+          "checkoutToken": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque secret. Keep out of logs and URLs sent to a server."
+          }
+        }
+      },
+      "ClaimConfirmed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "viewToken",
+          "alamatCode"
+        ],
+        "properties": {
+          "viewToken": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque secret. Keep out of logs and URLs sent to a server."
+          },
+          "alamatCode": {
+            "$ref": "#/components/schemas/AlamatCode"
+          }
+        }
+      },
+      "ClaimStatus": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "none"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "requestId",
+              "merchantName"
+            ],
+            "properties": {
+              "status": {
+                "const": "pending_review"
+              },
+              "requestId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "merchantName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "entrancePreview": {
+                "$ref": "#/components/schemas/EntrancePreview"
+              },
+              "address": {
+                "$ref": "#/components/schemas/CanonicalAddress"
+              },
+              "entranceEvidence": {
+                "enum": [
+                  "photo",
+                  "pin"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "requestId",
+              "merchantName",
+              "address",
+              "streetMap"
+            ],
+            "properties": {
+              "status": {
+                "const": "entrance_details_needed"
+              },
+              "requestId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "merchantName": {
+                "type": "null"
+              },
+              "address": {
+                "$ref": "#/components/schemas/CanonicalAddress"
+              },
+              "streetMap": {
+                "$ref": "#/components/schemas/ClaimStreetMap"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "requestId",
+              "merchantName",
+              "alamatCode",
+              "address",
+              "entrance",
+              "approachStreet"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "ready",
+                  "approved"
+                ]
+              },
+              "requestId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "merchantName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "alamatCode": {
+                "$ref": "#/components/schemas/AlamatCode"
+              },
+              "address": {
+                "$ref": "#/components/schemas/CanonicalAddress"
+              },
+              "entrance": {
+                "$ref": "#/components/schemas/Entrance"
+              },
+              "approachStreet": {
+                "type": "string"
+              },
+              "entrancePreview": {
+                "$ref": "#/components/schemas/EntrancePreview"
+              },
+              "streetMap": {
+                "$ref": "#/components/schemas/ClaimStreetMap"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "alamatCode",
+              "address",
+              "entrance",
+              "approachStreet"
+            ],
+            "properties": {
+              "status": {
+                "const": "ready"
+              },
+              "alamatCode": {
+                "$ref": "#/components/schemas/AlamatCode"
+              },
+              "address": {
+                "$ref": "#/components/schemas/CanonicalAddress"
+              },
+              "entrance": {
+                "$ref": "#/components/schemas/Entrance"
+              },
+              "approachStreet": {
+                "type": "string"
+              },
+              "entrancePreview": {
+                "$ref": "#/components/schemas/EntrancePreview"
+              },
+              "streetMap": {
+                "$ref": "#/components/schemas/ClaimStreetMap"
+              }
+            }
+          }
+        ]
+      },
+      "CheckoutResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "pending"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "checkoutRef",
+              "alamatCode",
+              "address",
+              "entrance",
+              "approachStreet"
+            ],
+            "properties": {
+              "status": {
+                "const": "released"
+              },
+              "checkoutRef": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "alamatCode": {
+                "$ref": "#/components/schemas/AlamatCode"
+              },
+              "address": {
+                "$ref": "#/components/schemas/CanonicalAddress"
+              },
+              "entrance": {
+                "$ref": "#/components/schemas/Entrance"
+              },
+              "approachStreet": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "ClaimPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "issues"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "eligible",
+              "needs_review",
+              "entrance_details_needed",
+              "needs_correction",
+              "out_of_coverage",
+              "unsupported_country"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "enum": [
+                    "address",
+                    "houseNumber",
+                    "street",
+                    "postcode",
+                    "city",
+                    "state",
+                    "countryCode"
+                  ]
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "address": {
+            "$ref": "#/components/schemas/CanonicalAddress"
+          },
+          "entrancePreview": {
+            "$ref": "#/components/schemas/EntrancePreview"
+          }
+        }
+      },
+      "EntrancePreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/CanonicalAddress"
+          },
+          "image": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url",
+              "kind"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "pattern": "^/v1/claim/entrance-media/[A-Za-z0-9_-]{1,80}$"
+              },
+              "kind": {
+                "const": "photo"
+              }
+            }
+          }
+        }
+      },
+      "ClaimStreetMap": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bounds",
+          "roads",
+          "buildings"
+        ],
+        "properties": {
+          "bounds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "West, south, east, north."
+          },
+          "roads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "target",
+                "coordinates"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "boolean"
+                },
+                "coordinates": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              }
+            }
+          },
+          "buildings": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "focusBounds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Initial focus viewport. West, south, east, north."
+          },
+          "location": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "houseNumber",
+                  "coordinates",
+                  "observedAt"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "street_reference"
+                  },
+                  "houseNumber": {
+                    "type": "string",
+                    "description": "The house number shown on this marker."
+                  },
+                  "coordinates": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "observedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "houseNumber",
+                  "coordinates"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "verified_entrance"
+                  },
+                  "houseNumber": {
+                    "type": "string",
+                    "description": "The house number shown on this marker."
+                  },
+                  "coordinates": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Address engine",
+      "description": "Bearer-authenticated server integration and MCP tools."
+    },
+    {
+      "name": "Merchant checkout",
+      "description": "Browser endpoints for registered site origins."
+    },
+    {
+      "name": "Hosted claims",
+      "description": "First-party Alamat address page and resident confirmation endpoints."
+    }
+  ],
+  "security": []
+}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4e9">
+  <title>Alamat · Checkout plugin</title>
+  <link rel="stylesheet" href="/alamat/beta.css">
+  <script src="/alamat/beta.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="/" aria-label="Alamat home">alamat<span>.</span></a>
+    <nav aria-label="Main"><a href="/">Get my code <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main class="merchant-page">
+    <p class="location"><span aria-hidden="true"></span> Merchant beta</p>
+    <h1>Put Alamat<br> <em>at checkout.</em></h1>
+    <p class="intro">Add a code field to your existing HTML checkout. The delivery form fills in when the resident approves the share.</p>
+    <div class="install-grid">
+      <section class="install-card">
+        <h2>Connect your form</h2>
+        <p>Have Alamat register your checkout origin and give you a Site ID. Enter the selectors from your form here.</p>
+        <form id="merchant-settings">
+          <label>Site ID <input name="site" value="demo-shop-a" pattern="[A-Za-z0-9_\-]{1,64}" required></label>
+          <label>Checkout form <input name="form" value="#checkout" required></label>
+          <label>Address line 1 <input name="address" value='[name="address"]' required></label>
+          <label>Postcode <input name="postcode" value='[name="postcode"]' required></label>
+          <label>Address line 2 <input name="address2" value='[name="address2"]'></label>
+          <label>City <input name="city" value='[name="city"]'></label>
+          <label>State <input name="state" value='[name="state"]'></label>
+          <label>Country <input name="country" value='[name="countryCode"]'></label>
+        </form>
+      </section>
+      <section class="install-card snippet-card">
+        <h2><label for="merchant-snippet">Copy the script</label></h2>
+        <p>Paste it into the checkout page. Keep your existing shipping fields and submit button.</p>
+        <textarea id="merchant-snippet" readonly spellcheck="false" rows="12" wrap="off"></textarea>
+        <div class="actions">
+          <button id="copy-snippet" class="primary" type="button">Copy JavaScript</button>
+          <a id="demo-shop" class="quiet" href="http://127.0.0.1:8121/checkout.html" hidden>Open Demo Shop ↗</a>
+        </div>
+        <p class="feedback" id="copy-status" role="status"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

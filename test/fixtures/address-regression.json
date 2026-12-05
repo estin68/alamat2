@@ -1,0 +1,138 @@
+{
+  "public": [
+    {
+      "id": "royal-selangor-kuala-lumpur",
+      "input": {"address": "4 Jalan Usahawan 6, Setapak Jaya, 53300 Kuala Lumpur"},
+      "check": ["ok"], "resolve": ["not_found", "out_of_coverage"], "claim": "pending_review"
+    },
+    {
+      "id": "sungai-siput-same-street-and-number",
+      "input": {"address": "1 Jalan Besar, Pekan Sungai Siput, 31100 Sungai Siput, Perak"},
+      "check": ["ok"], "resolve": ["resolved", "fixture_sungai_siput_1"], "claim": "fixture_sungai_siput_1"
+    },
+    {
+      "id": "ulu-yam-same-street-and-number",
+      "input": {"address": "1 Jalan Besar, Ulu Yam Baru, 44300, Selangor"},
+      "check": ["ok"], "resolve": ["not_found", "out_of_coverage"], "claim": "pending_review"
+    },
+    {
+      "id": "uob-kuantan",
+      "input": {"address": "2 Jalan Besar, 25000 Kuantan, Pahang"},
+      "check": ["ok"], "resolve": ["not_found", "out_of_coverage"], "claim": "pending_review"
+    },
+    {
+      "id": "jalan-besar-without-region",
+      "input": {"address": "1 Jalan Besar"},
+      "check": ["fix", "missing_pilot_area", "country_unverified"],
+      "resolve": ["needs_clarification", "missing_pilot_area"], "claim": "country_unverified"
+    },
+    {
+      "id": "singapore-with-malaysia-selected",
+      "input": {"address": "10 Bayfront Avenue, Singapore 018956", "countryCode": "MY"},
+      "check": ["fix", "unsupported_country"], "resolve": ["not_found", "unsupported_country"], "claim": "unsupported_country"
+    },
+    {
+      "id": "new-york-without-country",
+      "input": {"address": "350 5th Avenue, New York, NY 10118", "countryCode": "MY"},
+      "check": ["unverified", "country_unverified"], "resolve": ["not_found", "out_of_coverage"], "claim": "country_unverified"
+    },
+    {
+      "id": "perak-postcode-with-selangor-state",
+      "input": {"address": "1 Jalan Besar, 31100 Sungai Siput, Selangor"},
+      "check": ["confirm", "postcode_locality_mismatch"],
+      "resolve": ["needs_clarification", "postcode_locality_mismatch"], "claim": "pending_review"
+    },
+    {
+      "id": "singapore-jalan-besar-without-country",
+      "input": {"address": "170 Jalan Besar, 208851", "countryCode": "MY"},
+      "check": ["fix", "missing_pilot_area", "country_unverified"],
+      "resolve": ["needs_clarification", "missing_pilot_area"], "claim": "country_unverified"
+    },
+    {
+      "id": "singapore-with-correct-country",
+      "input": {"address": "10 Bayfront Avenue, Singapore 018956", "countryCode": "SG"},
+      "check": ["fix", "unsupported_country"], "resolve": ["not_found", "unsupported_country"], "claim": "unsupported_country"
+    },
+    {
+      "id": "singapore-mislabeled-malaysia",
+      "input": {"address": "170 Jalan Besar, 208851, Malaysia", "countryCode": "MY"},
+      "check": ["fix", "missing_pilot_area", "country_unverified"],
+      "resolve": ["needs_clarification", "missing_pilot_area"], "claim": "country_unverified"
+    },
+    {
+      "id": "new-york-mislabeled-malaysia",
+      "input": {"address": "350 5th Avenue, New York, NY 10118, Malaysia", "countryCode": "MY"},
+      "check": ["unverified", "country_unverified"], "resolve": ["not_found", "out_of_coverage"], "claim": "country_unverified"
+    },
+    {
+      "id": "singapore-jalan-besar-with-correct-country",
+      "input": {"address": "170 Jalan Besar, Singapore 208851", "countryCode": "SG"},
+      "check": ["fix", "unsupported_country"], "resolve": ["not_found", "unsupported_country"], "claim": "unsupported_country"
+    }
+  ],
+  "synthetic": [
+    {
+      "id": "full-address",
+      "input": {"address": "No. 28A, Jalan Murni 3, Taman Seri Murni, 43000, Kajang, Selangor, Malaysia"},
+      "check": ["ok"], "resolve": ["resolved", "demo_28a"], "claim": "demo_28a"
+    },
+    {
+      "id": "no-punctuation",
+      "input": {"address": "28A Jalan Murni 3 Taman Seri Murni 43000 Kajang Selangor Malaysia"},
+      "check": ["ok"], "resolve": ["resolved", "demo_28a"], "claim": "demo_28a"
+    },
+    {
+      "id": "abbreviations",
+      "input": {"address": "No 28A, Jln Murni 3, Tmn Seri Murni, 43000"},
+      "check": ["ok"], "resolve": ["resolved", "demo_28a"], "claim": "demo_28a"
+    },
+    {
+      "id": "multiple-lines",
+      "input": {"address": "28A Jalan Murni 3\nTaman Seri Murni\n43000 Kajang\nSelangor"},
+      "check": ["ok"], "resolve": ["resolved", "demo_28a"], "claim": "demo_28a"
+    },
+    {
+      "id": "postcode-first",
+      "input": {"address": "43000, Kajang, Taman Seri Murni, Jalan Murni 3, 28A"},
+      "check": ["ok"], "resolve": ["resolved", "demo_28a"], "claim": "demo_28a"
+    },
+    {
+      "id": "no-taman-or-postcode",
+      "input": {"address": "28A, Jalan Murni 3"},
+      "check": ["fix", "missing_pilot_area", "country_unverified"],
+      "resolve": ["needs_clarification", "missing_pilot_area"], "claim": "country_unverified"
+    },
+    {
+      "id": "leading-zero-postcode",
+      "input": {"address": "19, Jalan Raja, 01000, Kangar, Perlis, Malaysia"},
+      "check": ["ok"], "resolve": ["not_found", "out_of_coverage"], "claim": "pending_review"
+    },
+    {
+      "id": "apartment-and-building-number",
+      "input": {"address": "Unit B-12-3, Menara Contoh, 8, Jalan Sentral 2, 50470, Kuala Lumpur, Malaysia"},
+      "check": ["unverified"], "resolve": ["not_found", "out_of_coverage"], "claim": "pending_review"
+    },
+    {
+      "id": "missing-house-number",
+      "input": {"address": "Jalan Murni 3, Taman Seri Murni, 43000"},
+      "check": ["fix", "missing_house_number"],
+      "resolve": ["needs_clarification", "missing_house_number"], "claim": "pending_review"
+    },
+    {
+      "id": "repeated-wrong-state",
+      "input": {"address": "28A, Jalan Murni 3, 43000, Perak, Perak, Malaysia"},
+      "check": ["confirm", "postcode_locality_mismatch"],
+      "resolve": ["needs_clarification", "postcode_locality_mismatch"], "claim": "pending_review"
+    },
+    {
+      "id": "full-width-commas",
+      "input": {"address": "No 28A，Jalan Murni 3，Taman Seri Murni，43000，Kajang"},
+      "check": ["ok"], "resolve": ["resolved", "demo_28a"], "claim": "demo_28a"
+    },
+    {
+      "id": "postcode-and-city-in-one-segment",
+      "input": {"address": "28A, Jalan Murni 3, Taman Seri Murni, 43000 Kajang, Selangor"},
+      "check": ["ok"], "resolve": ["resolved", "demo_28a"], "claim": "demo_28a"
+    }
+  ]
+}

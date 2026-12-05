@@ -1,0 +1,48 @@
+---
+title: Alamat 单户门牌查找
+config:
+  theme: base
+  fontFamily: '"PingFang SC", "Hiragino Sans GB", sans-serif'
+  themeVariables:
+    fontSize: 17px
+    primaryTextColor: "#18342F"
+    lineColor: "#66857D"
+    edgeLabelBackground: "#F4F7F6"
+    titleColor: "#18342F"
+  flowchart:
+    htmlLabels: false
+    diagramPadding: 22
+    nodeSpacing: 30
+    rankSpacing: 32
+    padding: 12
+    wrappingWidth: 275
+    curve: basis
+---
+graph TD
+    Input(["输入门牌地址"]) --> Scope["检查五位邮编，匹配小区和街道"]
+    Scope -->|"街道确定"| Records["查 SQLite 门口库和沿街照片"]
+    Records -->|"需要新证据"| Aim["选候选门面和街景视角"]
+    Aim -->|"找到正对门面的视角"| Frame["临时取一张 Google 静态街景"]
+    Frame -->|"取图成功"| Read["本机 OCR 盲读和放大复读"]
+    Read --> Match{"读数唯一且匹配？"}
+    Match -->|"是"| Found(["显示门牌和特写 · 入口待核对"])
+
+    Scope -->|"地址不完整或有歧义"| Clarify["补全地址或选择街道"]
+    Records -->|"门口已核对"| Verified(["直接定位门口，展示已有证据"])
+    Records -->|"已有照片或人工对照"| Existing["展示已有证据 · 入口待核对"]
+    Aim -->|"没有合适视角或线索冲突"| Pending["显示候选范围或邻号推定"]
+    Frame -->|"取图失败"| Preview["打开 360° 街景"]
+    Match -->|"否"| Unread["提示读不清、歧义或读数不符"]
+
+    classDef entry fill:#134C41,stroke:#134C41,color:#FFFFFF,font-weight:600
+    classDef step fill:#F4F8F6,stroke:#709088,color:#18342F
+    classDef decision fill:#F5F8F5,stroke:#5E8076,color:#18342F,stroke-width:1.5px
+    classDef evidence fill:#E8F3F9,stroke:#47768C,color:#17384A
+    classDef verified fill:#E4F5E9,stroke:#4A8B61,color:#235438,stroke-width:1.5px
+    classDef pending fill:#FFF3DE,stroke:#B78C49,color:#573F22
+    class Input entry
+    class Scope,Records,Aim step
+    class Match decision
+    class Frame,Read,Found evidence
+    class Verified verified
+    class Clarify,Existing,Pending,Preview,Unread pending

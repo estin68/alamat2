@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Alamat · 配送交收卡</title>
+  <link rel="stylesheet" href="pitch.css">
+  <script type="module" src="delivery-page.js"></script>
+</head>
+<body class="receiver-page">
+  <main class="receiver-card">
+    <div class="wordmark"><span class="brand-mark" aria-hidden="true"></span>alamat<span class="wordmark-period">.</span></div>
+    <div id="receiver-ready">
+      <h1>一次性配送通行证</h1>
+      <p>点「领取」后，只显示住户为这单授权的交收信息。</p>
+      <button class="primary-button" id="receiver-claim" type="button">领取配送信息 <span aria-hidden="true">→</span></button>
+      <p id="receiver-error" role="status"></p>
+    </div>
+    <div id="receiver-result" hidden>
+      <h1 id="receiver-title" tabindex="-1"></h1>
+      <dl class="delivery-details" id="receiver-details"></dl>
+      <div id="receiver-voice" hidden>
+        <button class="primary-button" id="receiver-ask" type="button">语音问路</button>
+        <p id="receiver-voice-status" role="status"></p>
+      </div>
+      <p id="receiver-note"></p>
+    </div>
+  </main>
+</body>
+</html>
