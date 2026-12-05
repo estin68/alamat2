@@ -2,7 +2,17 @@
 
 Alamat helps delivery teams find the right entrance for a Malaysian address. It checks the written address, collects evidence for the house number and gate, and returns a verified arrival point and approach street. Residents can claim a reusable Alamat Code and share delivery details with a merchant for a single checkout.
 
-## Run the pitch demo
+## Open the standalone pitch
+
+From the repository root, start the static server with Python 3.
+
+```sh
+python3 -m http.server 4175 --bind 127.0.0.1 --directory pitch-demo
+```
+
+Open the pitch in a browser on the same computer. Slide 4 links to the PasarGo and Kek Studio checkouts. [Open the pitch on port 4175](http://localhost:4175/)
+
+## Run the engine-backed demo
 
 Install Node.js 22.13 or newer, `uv`, and `qrencode` on your PATH. The setup below uses Python 3.14. Run these commands from the repository root.
 
