@@ -1,3 +1,4 @@
+import { ui } from './workbenchLanguage.jsx';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GOOGLE_AUTH_ERROR, loadGoogleMaps } from './googleMaps.js';
 import { placeSurveyLabels } from './houseSurveyLabels.js';
@@ -177,7 +178,7 @@ export default function HouseSurveyMap({ mapKey, basemap, activeArea, features, 
     google.map.setZoom(20);
     if (!focus.gate) return;
     const ring = new google.maps.Marker({
-      map: google.map, position: focus.point, clickable: false, zIndex: 1000, title: '本户入口',
+      map: google.map, position: focus.point, clickable: false, zIndex: 1000, title: ui('本户入口', 'Entrance to this home'),
       icon: { path: google.maps.SymbolPath.CIRCLE, scale: 12, fillOpacity: 0,
         strokeColor: '#124e38', strokeWeight: 3 },
     });
@@ -249,10 +250,10 @@ export default function HouseSurveyMap({ mapKey, basemap, activeArea, features, 
         const partial = !plate && item.visiblePrefix;
         const prediction = !plate && !partial && item.predictedPlate;
         const markerText = plate || (partial ? `${partial}…` : prediction ? `≈${prediction}` : '');
-        const doorNumber = registered ? `登记门牌 ${plate}` : plate ? `已确认门牌 ${plate}` : partial ? `门牌部分读清 ${partial}…` : prediction ? `推测门牌 ${prediction}` : '';
-        const source = item.savedConfirmation || (item.historical && !item.manual) ? '已存记录 · ' : '';
+        const doorNumber = registered ? ui(`登记门牌 ${plate}`, `Registered number ${plate}`) : plate ? ui(`已确认门牌 ${plate}`, `Confirmed number ${plate}`) : partial ? ui(`门牌部分读清 ${partial}…`, `Partial number ${partial}…`) : prediction ? ui(`推测门牌 ${prediction}`, `Estimated number ${prediction}`) : '';
+        const source = item.savedConfirmation || (item.historical && !item.manual) ? ui('已存记录 · ', 'Saved record · ') : '';
         const title = item.kind ? [doorNumber, item.street].filter(Boolean).join(' · ')
-          : `${source}${item.order ? `第 ${item.order} ${item.manual ? '段 · 手动分界' : '户'}` : ''}${item.order && doorNumber ? ' · ' : ''}${doorNumber}${item.frontageReview ? ' · 临街边界待复核' : ''}`;
+          : `${source}${item.order ? ui(`第 ${item.order} ${item.manual ? '段 · 手动分界' : '户'}`, `${item.manual ? 'Manual section' : 'House'} ${item.order}`) : ''}${item.order && doorNumber ? ' · ' : ''}${doorNumber}${item.frontageReview ? ui(' · 临街边界待复核', ' · Frontage boundary needs review') : ''}`;
         const radius = markerText ? Math.max(15, Math.ceil(markerText.length * 4 + 6)) : 11;
         const icon = markerText ? {
           path: `M${7 - radius} -10 H${radius - 7} Q${radius} -10 ${radius} -3 V3 Q${radius} 10 ${radius - 7} 10 H${7 - radius} Q${-radius} 10 ${-radius} 3 V-3 Q${-radius} -10 ${7 - radius} -10 Z`,
@@ -271,17 +272,17 @@ export default function HouseSurveyMap({ mapKey, basemap, activeArea, features, 
         labels.push({ id: item.id, label, anchor: label.getPosition(), address: Boolean(markerText), radius,
           selected: Boolean(item.selected), lineColor: prediction ? '#ffce71' : '#80e8bc' });
       } else if (viewingRecords && !item.geometry && item.anchor) {
-        const dot = add(maps.Marker, { position: item.anchor, title: '已记录入口点', clickable,
+        const dot = add(maps.Marker, { position: item.anchor, title: ui('已记录入口点', 'Recorded entrance'), clickable,
           icon: { path: maps.SymbolPath.CIRCLE, fillColor: color, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2, scale: 6 } });
         if (select) dot.addListener('click', select);
       }
       if (item.primary) {
-        const marker = add(maps.Marker, { position: item.primary, title: item.boundaryStatus ? '已拍到的大门' : '到达点', clickable: Boolean(select),
+        const marker = add(maps.Marker, { position: item.primary, title: item.boundaryStatus ? ui('已拍到的大门', 'Gate photographed') : ui('到达点', 'Arrival point'), clickable: Boolean(select),
         icon: { path: maps.SymbolPath.CIRCLE, fillColor: '#50efb1', fillOpacity: 1, strokeColor: '#174238', strokeWeight: 1.4, scale: 4 } });
         if (select) marker.addListener('click', select);
       }
     }
-    if (pin) add(maps.Marker, { position: pin, title: '人工标记到达点', clickable: false });
+    if (pin) add(maps.Marker, { position: pin, title: ui('人工标记到达点', 'Manually marked arrival point'), clickable: false });
     function layoutLabels() {
       if (!surface.current) return;
       const view = projection.getProjection();
@@ -441,12 +442,12 @@ export default function HouseSurveyMap({ mapKey, basemap, activeArea, features, 
     <div className="survey-map-layer" ref={native} />
     {google && tool && <canvas ref={preview} className="survey-map-preview" aria-hidden="true" />}
     {google && tool && !navigating && <div className="survey-map-input" data-testid="map-input" tabIndex={0}
-      aria-label={tool === 'frame' ? '点选边界，点回起点闭合' : '地图绘制区'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={clearGuide}
+      aria-label={tool === 'frame' ? ui('点选边界，点回起点闭合', 'Mark boundary points, then select the first to close') : ui('地图绘制区', 'Map drawing area')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={clearGuide}
       onPointerCancel={endPointer} onLostPointerCapture={endPointer} />}
     {error && <div className="map-error">
       <p role="alert">{error}</p>
       <a href="https://www.google.com/maps/search/?api=1&query=Taman%20Desa%20Temiang%2C%20Seremban%2C%20Malaysia"
-        target="_blank" rel="noreferrer">在 Google Maps 查看 Temiang ↗</a>
+        target="_blank" rel="noreferrer">{ui('在 Google Maps 查看 Temiang ↗', 'View Temiang in Google Maps ↗')}</a>
     </div>}
     {children}
   </div>;

@@ -34,6 +34,7 @@ test('search and review filters intersect the same categories used in the totals
   assert.deepEqual(orders({ outcome: 'confirmed', search: 'ｂ４４', review: 'reviewed' }), [13]);
   assert.deepEqual(orders({ search: '遮挡' }), [2]);
   assert.deepEqual(orders({ search: '第 ２ 户' }), [2]);
+  assert.deepEqual(orders({ search: 'Home 2' }), [2]);
   assert.deepEqual(orders({ outcome: 'pending' }), [17]);
   assert.deepEqual(orders({ outcome: 'confirmed', review: 'pending' }), [15]);
   assert.deepEqual(orders({ outcome: 'unresolved', search: '40' }), []);

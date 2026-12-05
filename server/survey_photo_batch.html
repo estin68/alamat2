@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>选区照片批量复核 · alamat</title>
+  <title data-zh="选区照片批量复核 · alamat">Survey photo batch review · Alamat</title>
   <style>
     :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17342c; background: #f5f5ef; }
     * { box-sizing: border-box; }
@@ -58,57 +58,60 @@
     [hidden] { display: none !important; }
     @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } main { padding: 20px 13px 36px; } }
   </style>
+  <script type="module" src="/alamat/review-language.js"></script>
+  <link rel="stylesheet" href="/alamat/review-language.css">
   <script type="module" src="/alamat/survey-photo-batch.js"></script>
 </head>
 <body>
+  <div data-language-switch></div>
   <main id="single">
     <header class="top">
-      <div><h1>选区照片批量复核</h1><p id="batch-label"></p></div>
-      <nav class="controls" aria-label="批次操作">
-        <a id="map-link" target="_blank" rel="noreferrer">查看卫星图与户位</a>
-        <a id="map-image" target="_blank" rel="noreferrer">打开选区卫星图 PNG</a>
-        <a id="older" hidden>上一批</a><a id="newer" hidden>下一批</a>
-        <button id="refresh" type="button">刷新照片</button>
-        <button id="audit" type="button">批量核对已有读数</button>
+      <div><h1 data-zh="选区照片批量复核">Survey photo batch review</h1><p id="batch-label"></p></div>
+      <nav class="controls" data-zh-aria-label="批次操作" aria-label="Batch actions">
+        <a id="map-link" target="_blank" rel="noreferrer" data-zh="查看卫星图与户位">View satellite map and homes</a>
+        <a id="map-image" target="_blank" rel="noreferrer" data-zh="打开选区卫星图 PNG">Open satellite map PNG</a>
+        <a id="older" hidden data-zh="上一批">Previous batch</a><a id="newer" hidden data-zh="下一批">Next batch</a>
+        <button id="refresh" type="button" data-zh="刷新照片">Refresh photos</button>
+        <button id="audit" type="button" data-zh="批量核对已有读数">Cross-check existing readings</button>
       </nav>
     </header>
     <p id="registry-plates" hidden></p>
-    <section id="unlocated-readings" aria-label="户位待定位的照片读数" hidden>
-      <strong>照片读到号码，户位待定位</strong>
-      <p>入口尚无法对应到唯一户位。可打开原图查看或反馈。</p><ul></ul>
+    <section id="unlocated-readings" data-zh-aria-label="户位待定位的照片读数" aria-label="Photo readings without a household location" hidden>
+      <strong data-zh="照片读到号码，户位待定位">Numbers photographed · homes not yet located</strong>
+      <p data-zh="入口尚无法对应到唯一户位。可打开原图查看或反馈。">These entrances could not be matched to individual homes. Open an original photo to inspect it or give feedback.</p><ul></ul>
     </section>
-    <details id="households"><summary>逐户门牌结果</summary><p id="blind-check"></p><ol></ol></details>
-    <details id="other-batches" hidden><summary>整街进度与其他选区照片</summary><p></p><ul></ul></details>
+    <details id="households"><summary data-zh="逐户门牌结果">House-number results by home</summary><p id="blind-check"></p><ol></ol></details>
+    <details id="other-batches" hidden><summary data-zh="整街进度与其他选区照片">Street progress and photos from other areas</summary><p></p><ul></ul></details>
     <p id="audit-result" role="status" hidden></p>
-    <p id="progress" role="status">正在整理这批照片…</p>
+    <p id="progress" role="status" data-zh="正在整理这批照片…">Preparing this photo batch…</p>
     <div id="photos" class="grid"></div>
   </main>
   <main id="household-record" hidden>
-    <header><h1 id="record-title">本户调查记录</h1><p id="record-label" role="status">正在读取已存记录…</p><p id="record-description"></p></header>
+    <header><h1 id="record-title" data-zh="本户调查记录">Household survey record</h1><p id="record-label" role="status" data-zh="正在读取已存记录…">Loading saved records…</p><p id="record-description"></p></header>
     <div id="record-notes"></div>
-    <button id="show-record-photos" type="button" hidden>在本页看照片</button>
+    <button id="show-record-photos" type="button" hidden data-zh="在本页看照片">Show photos on this page</button>
     <p id="record-progress" role="status"></p>
     <div id="record-photos" class="grid"></div>
   </main>
   <main id="combined" hidden>
-    <h1>多街选区实拍与反馈</h1>
-    <p id="combined-progress" role="status">正在读取照片和户位记录…</p>
+    <h1 data-zh="多街选区实拍与反馈">Multi-street survey photos and feedback</h1>
+    <p id="combined-progress" role="status" data-zh="正在读取照片和户位记录…">Loading photos and household records…</p>
     <div id="street-groups"></div>
   </main>
   <template id="street-group">
     <section class="street-group">
       <h2></h2><p class="street-metrics"></p><p class="street-readings" hidden></p>
-      <nav class="controls"><a class="street-map">选区结果</a><a class="street-photos">照片与反馈 URL</a></nav>
+      <nav class="controls"><a class="street-map" data-zh="选区结果">Survey area results</a><a class="street-photos" data-zh="照片与反馈 URL">Photos and feedback</a></nav>
       <details hidden><summary></summary><p role="status"></p><div class="grid"></div></details>
     </section>
   </template>
   <template id="photo-card">
     <article>
       <div class="card-head"><h2></h2><span class="read"></span></div>
-      <div class="image-wrap"><a class="image-link" target="_blank" rel="noopener noreferrer"><img alt="街景取景照片"></a><span class="image-status">正在取回照片…</span></div>
+      <div class="image-wrap"><a class="image-link" target="_blank" rel="noopener noreferrer"><img data-zh-alt="街景取景照片" alt="Street View survey photo"></a><span class="image-status" data-zh="正在取回照片…">Loading photo…</span></div>
       <div class="card-body">
         <p class="camera"></p><p class="door-note" hidden></p><p class="image-note" hidden></p><p class="feedback"></p>
-        <a class="photo-link" target="_blank" rel="noopener noreferrer">打开单张 · 调角度和反馈</a>
+        <a class="photo-link" target="_blank" rel="noopener noreferrer" data-zh="打开单张 · 调角度和反馈">Open photo to adjust its angle or give feedback</a>
         <code></code><p class="copyright">© Google Street View</p>
       </div>
     </article>

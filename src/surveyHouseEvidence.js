@@ -1,3 +1,4 @@
+import { ui } from './appLanguage.js';
 import { houseOutcome } from './surveyHouseOutcomes.js';
 import { predictionEvidence } from './surveyPredictionVerification.js';
 
@@ -87,13 +88,13 @@ export function photoGatePosts(house, src) {
 }
 
 export const cameraActionNames = {
-  exterior: '取整户正面', capture: '拍摄街景', magnify: '放大牌面',
-  inspect: '检查门面', repair: '调整镜头', native: '放大拍门牌', reframe: '调整构图',
-  move: '换机位', finish_surface: '结束检查这处入口',
+  exterior: ui('取整户正面', 'Capture the full frontage'), capture: ui('拍摄街景', 'Take a Street View photo'), magnify: ui('放大牌面', 'Enlarge the number plate'),
+  inspect: ui('检查门面', 'Inspect the frontage'), repair: ui('调整镜头', 'Adjust the camera'), native: ui('放大拍门牌', 'Zoom in on the house number'), reframe: ui('调整构图', 'Reframe'),
+  move: ui('换机位', 'Change camera position'), finish_surface: ui('结束检查这处入口', 'Finish inspecting this entrance'),
 };
 
 export function cameraEventText(event) {
-  const action = cameraActionNames[event.action] || '检查取景';
+  const action = cameraActionNames[event.action] || ui('检查取景', 'Check camera view');
   const fov = Number.isFinite(event.fov) ? ' · ' + event.fov + '°' : '';
   return action + fov;
 }
@@ -106,23 +107,23 @@ export function savedHousePhotos(house) {
     if (original) photos.get(src).original = original;
   };
   const { overview, crop } = evidencePair(house);
-  add(overview, '本户门面');
-  add(crop, '门牌特写');
+  add(overview, ui('本户门面', 'Home frontage'));
+  add(crop, ui('门牌特写', 'House number close-up'));
   for (const shot of house.shots || []) {
-    const title = `第 ${shot.attempt} 张`;
+    const title = ui(`第 ${shot.attempt} 张`, `Photo ${shot.attempt}`);
     const zoom = shot.reading?.zoom;
     const wrongHouse = shot.reading?.reason === 'wrong_house' && shot.photoUrl !== overview;
-    const caption = wrongHouse ? title + ' · 疑似邻户' : title;
+    const caption = wrongHouse ? title + ui(' · 疑似邻户', ' · Possibly a neighbouring home') : title;
     const detail = zoom?.sourceDigest && zoom.sourceDigest !== shot.sha256 ? null : zoom;
     add(shot.photoUrl, caption);
-    add(detail?.photoUrl, caption + ' · 门牌特写', shot.photoUrl);
-    add(detail?.detailUrl, caption + ' · 放大取景原图');
+    add(detail?.photoUrl, caption + ui(' · 门牌特写', ' · House number close-up'), shot.photoUrl);
+    add(detail?.detailUrl, caption + ui(' · 放大取景原图', ' · Original zoomed view'));
   }
   const gate = house.gateBoundary;
   for (const [index, src] of gatePhotoUrls(gate).entries()) {
-    add(src, `大门定位 · 机位 ${index + 1}`);
+    add(src, ui(`大门定位 · 机位 ${index + 1}`, `Gate location · Viewpoint ${index + 1}`));
   }
-  add(frontagePhoto(house.result?.frontageReference), '门牌归属原图');
-  for (const shot of predictionEvidence(house)) add(shot.crop, `第 ${shot.attempt} 张 · 门牌复查特写`, shot.original);
+  add(frontagePhoto(house.result?.frontageReference), ui('门牌归属原图', 'Original house number ownership evidence'));
+  for (const shot of predictionEvidence(house)) add(shot.crop, ui(`第 ${shot.attempt} 张 · 门牌复查特写`, `Photo ${shot.attempt} · House number verification close-up`), shot.original);
   return [...photos.values()];
 }

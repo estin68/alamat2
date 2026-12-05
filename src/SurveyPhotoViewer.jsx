@@ -1,3 +1,4 @@
+import { ui } from './appLanguage.js';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft';
 import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight';
@@ -30,7 +31,7 @@ function gesture(points) {
 export function SurveyPhotoViewer({ photos, index, src, onSelect, onClose }) {
   const currentPhoto = photos[index];
   const cropped = currentPhoto.crop === src;
-  const title = cropped ? `${currentPhoto.title} · 门牌特写` : currentPhoto.title;
+  const title = cropped ? ui(`${currentPhoto.title} · 门牌特写`, `${currentPhoto.title} · House number close-up`) : currentPhoto.title;
   const hasGroup = photos.length > 1;
   const titleId = useId();
   const helpId = useId();
@@ -146,20 +147,20 @@ export function SurveyPhotoViewer({ photos, index, src, onSelect, onClose }) {
         <h2 id={titleId}>{title}</h2>
         {hasGroup && <span className="survey-photo-count" aria-live="polite">{index + 1} / {photos.length}</span>}
       </div>
-      <div className="survey-photo-controls" role="group" aria-label="照片缩放">
-        <button type="button" aria-label="缩小照片" title="缩小" disabled={!ready || view.scale <= 1}
+      <div className="survey-photo-controls" role="group" aria-label={ui('照片缩放', 'Photo zoom')}>
+        <button type="button" aria-label={ui('缩小照片', 'Zoom out of photo')} title={ui('缩小', 'Zoom out')} disabled={!ready || view.scale <= 1}
           onClick={() => adjust(previous => zoomAt(previous, 1 / STEP))}><MinusIcon size={18} aria-hidden="true" /></button>
         <span className="survey-photo-scale">{Math.round(view.scale * 100)}%</span>
-        <button type="button" aria-label="放大照片" title="放大" disabled={!ready || view.scale >= MAX_ZOOM}
+        <button type="button" aria-label={ui('放大照片', 'Zoom in on photo')} title={ui('放大', 'Zoom in')} disabled={!ready || view.scale >= MAX_ZOOM}
           onClick={() => adjust(previous => zoomAt(previous, STEP))}><PlusIcon size={18} aria-hidden="true" /></button>
         <button type="button" className="survey-photo-fit" disabled={!ready || view.scale === 1}
-          onClick={() => setView(FIT)}>适应窗口</button>
+          onClick={() => setView(FIT)}>{ui('适应窗口', 'Fit to window')}</button>
       </div>
-      <button type="button" className="survey-photo-close" autoFocus aria-label="关闭照片"
+      <button type="button" className="survey-photo-close" autoFocus aria-label={ui('关闭照片', 'Close photo')}
         onClick={() => dialog.current.close()}><XIcon size={20} aria-hidden="true" /></button>
     </header>
     <div className="survey-photo-body">
-      <div ref={stage} className="survey-photo-stage" data-zoomed={view.scale > 1} aria-label="照片画面" role="group"
+      <div ref={stage} className="survey-photo-stage" data-zoomed={view.scale > 1} aria-label={ui('照片画面', 'Photo view')} role="group"
         onPointerDown={startGesture} onPointerMove={moveGesture} onPointerUp={endGesture}
         onPointerCancel={endGesture} onLostPointerCapture={endGesture}>
         <img key={src} ref={photo} src={src} alt={title} draggable={false} hidden={!ready}
@@ -167,28 +168,28 @@ export function SurveyPhotoViewer({ photos, index, src, onSelect, onClose }) {
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }} />
         {ready && !cropped && <GatePosts posts={currentPhoto.posts}
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }} />}
-        {!ready && <p role="status">{status === 'error' ? '照片无法加载' : '正在加载原图…'}</p>}
+        {!ready && <p role="status">{status === 'error' ? ui('照片无法加载', 'Could not load photo') : ui('正在加载原图…', 'Loading original…')}</p>}
       </div>
       {hasGroup && <>
-        <button type="button" className="survey-photo-nav previous" aria-label="上一张" title="上一张"
+        <button type="button" className="survey-photo-nav previous" aria-label={ui('上一张', 'Previous photo')} title={ui('上一张', 'Previous photo')}
           aria-keyshortcuts="ArrowLeft" aria-disabled={index === 0} onClick={() => navigate(-1)}>
           <CaretLeftIcon size={22} weight="bold" aria-hidden="true" />
         </button>
-        <button type="button" className="survey-photo-nav next" aria-label="下一张" title="下一张"
+        <button type="button" className="survey-photo-nav next" aria-label={ui('下一张', 'Next photo')} title={ui('下一张', 'Next photo')}
           aria-keyshortcuts="ArrowRight" aria-disabled={index === photos.length - 1} onClick={() => navigate(1)}>
           <CaretRightIcon size={22} weight="bold" aria-hidden="true" />
         </button>
       </>}
     </div>
     <footer className="survey-photo-footer">
-      <p id={helpId}><span className="photo-help-pointer">滚轮缩放 · 拖动查看{hasGroup && ' · ← → 切换照片'}</span>
-        <span className="photo-help-touch">双指缩放 · 滑动查看</span></p>
+      <p id={helpId}><span className="photo-help-pointer">{ui('滚轮缩放 · 拖动查看', 'Scroll to zoom · Drag to pan')}{hasGroup && ui(' · ← → 切换照片', ' · ← → to change photos')}</span>
+        <span className="photo-help-touch">{ui('双指缩放 · 滑动查看', 'Pinch to zoom · Swipe to pan')}</span></p>
       <div className="survey-photo-files">
         {currentPhoto.crop && <button type="button" className="subtle"
           onClick={() => show(cropped ? currentPhoto.src : currentPhoto.crop)}>
-          {cropped ? '看拍摄原图' : '看门牌特写'}
+          {cropped ? ui('看拍摄原图', 'View original photo') : ui('看门牌特写', 'View house number close-up')}
         </button>}
-        <a href={currentPhoto.original || currentPhoto.src} target="_blank" rel="noreferrer">打开原图 ↗</a>
+        <a href={currentPhoto.original || currentPhoto.src} target="_blank" rel="noreferrer">{ui('打开原图 ↗', 'Open original ↗')}</a>
       </div>
     </footer>
   </dialog>;
@@ -198,7 +199,7 @@ export function GatePosts({ posts, style }) {
   if (!posts) return null;
   const [[x1, y1], [x2, y2]] = posts;
   const bracket = `M ${x1} ${y1 - 30} V ${y1} L ${x2} ${y2} V ${y2 - 30}`;
-  return <svg className="survey-gate-posts" viewBox="0 0 1000 1000" style={style} aria-label="本户两根门柱之间的入口" role="img">
+  return <svg className="survey-gate-posts" viewBox="0 0 1000 1000" style={style} aria-label={ui('本户两根门柱之间的入口', 'Entrance between this home’s gateposts')} role="img">
     <path d={bracket} fill="none" stroke="#17382f" strokeWidth="11" />
     <path d={bracket} fill="none" stroke="#76ffd1" strokeWidth="6" />
   </svg>;
@@ -209,6 +210,6 @@ export default function SurveyPhotoPreview({ src, label, onOpen, square = false,
     aria-haspopup="dialog" onClick={() => onOpen(src)}>
     <img src={src} alt="" loading="lazy" width={square ? 640 : undefined} height={square ? 640 : undefined} />
     {children}
-    <span className="survey-photo-badge" aria-hidden="true"><MagnifyingGlassPlusIcon size={15} />放大</span>
+    <span className="survey-photo-badge" aria-hidden="true"><MagnifyingGlassPlusIcon size={15} />{ui('放大', 'Zoom in')}</span>
   </button>;
 }

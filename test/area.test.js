@@ -5,15 +5,15 @@ import { areaFeature, areaFromCapture, boundsFromCorners, containsPoint, convexA
 test('rejects rectangles below the capture service minimum size', () => {
   assert.throws(() => boundsFromCorners(
     { lng: 101.934, lat: 2.7605 }, { lng: 101.9345, lat: 2.760504 },
-  ), /至少需要 1 米/);
+  ), /at least 1 metre/);
 });
 
 test('rejects rectangles spanning more than half the globe', () => {
-  assert.throws(() => boundsFromCorners({ lng: -170, lat: 2 }, { lng: 20, lat: 3 }), /反经线/);
+  assert.throws(() => boundsFromCorners({ lng: -170, lat: 2 }, { lng: 20, lat: 3 }), /antimeridian/);
 });
 
 test('rejects malformed polygon coordinates', () => {
-  assert.throws(() => polygonArea([[101.93], [101.94], [101.95]]), /有效的边界点/);
+  assert.throws(() => polygonArea([[101.93], [101.94], [101.95]]), /valid boundary points/);
 });
 
 test('retains click order and the first point when closing a concave six-point survey boundary', () => {
@@ -22,7 +22,7 @@ test('retains click order and the first point when closing a concave six-point s
   const outline = areaFeature(polygonArea(corners, { preservePrecision: true }));
   assert.deepEqual(outline.geometry.coordinates[0], [...corners, corners[0]]);
   assert.equal(containsPoint([101.9348, 2.7609], outline), false);
-  assert.throws(() => polygonArea([corners[0], corners[2], corners[1], corners[5]], { preservePrecision: true }), /边线相交/);
+  assert.throws(() => polygonArea([corners[0], corners[2], corners[1], corners[5]], { preservePrecision: true }), /boundary lines cross/);
 });
 
 test('reopening a stored survey preserves the exact polygon used to identify its next batch', () => {

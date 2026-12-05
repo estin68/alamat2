@@ -85,8 +85,10 @@ class HouseSurveyTest(unittest.TestCase):
         self.assertEqual(select_houses(result, "reason=no_coverage")["houses"][0]["order"], 5)
         evidence = self.root / "evidence" / run
         self.assertTrue((evidence / "plan.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
-        self.assertIn("合成影像", (evidence / "index.html").read_text())
-        self.assertIn("这户门前无街景", (evidence / "houses" / (houses[4]["id"] + ".html")).read_text())
+        self.assertIn("synthetic imagery", (evidence / "index.html").read_text(encoding="utf-8"))
+        self.assertIn("合成影像", (evidence / "index.zh.html").read_text(encoding="utf-8"))
+        self.assertIn("No Street View coverage", (evidence / "houses" / (houses[4]["id"] + ".html")).read_text(encoding="utf-8"))
+        self.assertIn("这户门前无街景", (evidence / "houses" / (houses[4]["id"] + ".zh.html")).read_text(encoding="utf-8"))
         self.assertEqual(self.create(), run)
         self.assertEqual(self.store.snapshot(run)["usage"], result["usage"])
 
@@ -753,7 +755,7 @@ class HouseSurveyTest(unittest.TestCase):
         record, = select_houses(rejected, "reason=not_visible&reviewStatus=unreadable")["houses"]
         self.assertEqual(record["effective"]["primary"], home["entrance"]["gate"])
         self.assertEqual(record["result"]["reason"], "occluded")
-        self.assertIn("补拍原因", (self.store.evidence / run["id"] / "houses" / (home["id"] + ".html")).read_text())
+        self.assertIn("Reason for another capture", (self.store.evidence / run["id"] / "houses" / (home["id"] + ".html")).read_text(encoding="utf-8"))
 
     def test_v1_database_migration_archives_and_reopens_without_losing_evidence(self):
         path = self.root / "old.sqlite3"

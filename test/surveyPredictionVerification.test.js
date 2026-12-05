@@ -14,13 +14,13 @@ test('prediction progress polls queued and running work, pauses and stops on com
 test('verification results retain the original prediction, conflicts and tentative reads', () => {
   assert.equal(predictionCheckText(null), '');
   const check = { expected: '60', observed: '62' };
-  assert.match(predictionCheckText({ ...check, status: 'pending' }), /首读 62，正在核对门牌归属/);
-  assert.equal(predictionCheckText({ expected: '44', observed: 'B44', status: 'corrected' }), '原推测 44 · 实读 B44');
-  assert.equal(predictionCheckText({ ...check, status: 'corrected' }), '原推测 60 · 实读 62');
-  assert.equal(predictionCheckText({ ...check, observed: '60', status: 'matched' }), '推测吻合 · 实读 60');
-  assert.match(predictionCheckText({ ...check, status: 'unverified' }), /候选读数 62，待核/);
-  assert.match(predictionCheckText({ ...check, status: 'conflict', evidence: [{ literal: '62' }, { literal: '64' }] }), /冲突读数 62、64/);
-  assert.match(predictionCheckText({ ...check, observed: null, status: 'unverified' }), /影像未能核实/);
+  assert.match(predictionCheckText({ ...check, status: 'pending' }), /First read 62\. Checking which home it belongs to/);
+  assert.equal(predictionCheckText({ expected: '44', observed: 'B44', status: 'corrected' }), 'Estimated 44 · Read B44');
+  assert.equal(predictionCheckText({ ...check, status: 'corrected' }), 'Estimated 60 · Read 62');
+  assert.equal(predictionCheckText({ ...check, observed: '60', status: 'matched' }), 'Estimate matched · Read 60');
+  assert.match(predictionCheckText({ ...check, status: 'unverified' }), /Candidate reading 62, awaiting verification/);
+  assert.match(predictionCheckText({ ...check, status: 'conflict', evidence: [{ literal: '62' }, { literal: '64' }] }), /Conflicting readings 62, 64/);
+  assert.match(predictionCheckText({ ...check, observed: null, status: 'unverified' }), /Unverified in the imagery/);
 });
 
 test('proof links pair a crop with the matching source photo and use the best saved attempt when unresolved', () => {

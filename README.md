@@ -13,7 +13,7 @@ uv pip install --python .addresses/bin/python -r server/requirements.txt
 npm run pitch:demo
 ```
 
-Open the local pitch and click the demo button in the top-right corner. [Open the pitch at port 4817](http://127.0.0.1:4817/)
+The pitch opens in English. Choose **中文** in the header to switch languages at any point, including during checkout. A new delivery QR opens in the language selected when it was issued. [Open the pitch at port 4817](http://127.0.0.1:4817/)
 
 1. The demo reads two synthetic gate photos using local OCR and compares both readings with the order's house number. A unique match goes to the resident for confirmation.
 2. Resident confirmation creates an Alamat Code and an address reference. The demo merchant uses the reference to issue a driver QR with the fields the resident chose to share.
@@ -74,7 +74,7 @@ curl --json '{"address":"Jln Murni 3, No. 28, Seri Murni"}' \
 
 The sample returns `resolved` with an address, gate coordinates, and approach street. Other resolver outcomes include `needs_clarification`, `needs_verification`, and `not_found`.
 
-To open the map workbench, leave the address service running and use `npm run dev` in another terminal. Open the Vite URL printed in the terminal. Draw a polygon around the area to survey. Review the proposed home boundaries, then start the survey when you are ready to capture photos.
+To open the map workbench, leave the address service running and use `npm run dev` in another terminal. Open the Vite URL printed in the terminal. The workbench, photo review pages, and new survey reports open in English and offer Chinese at the top. Draw a polygon around the area to survey. Review the proposed home boundaries, then start the survey when you are ready to capture photos.
 
 ### Configure the survey and optional services
 

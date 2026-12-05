@@ -1,3 +1,4 @@
+import { ui } from './appLanguage.js';
 const EARTH_RADIUS = 6_371_008.8;
 const RADIANS = Math.PI / 180;
 const EDGE_TOLERANCE = 1e-12;
@@ -5,11 +6,11 @@ const EDGE_TOLERANCE = 1e-12;
 function validateBounds(bounds) {
   const [west, south, east, north] = bounds;
   if (!bounds.every(Number.isFinite) || west < -180 || east > 180 || east - west > 180 || south < -90 || north > 90) {
-    throw new Error('请绘制一个不跨越反经线的有效范围。');
+    throw new Error(ui('请绘制一个不跨越反经线的有效范围。', 'Draw a valid area that does not cross the antimeridian.'));
   }
   const width = 2 * EARTH_RADIUS * Math.asin(Math.cos((south + north) * RADIANS / 2) * Math.sin((east - west) * RADIANS / 2));
   const height = EARTH_RADIUS * (north - south) * RADIANS;
-  if (Math.min(width, height) < 1) throw new Error('范围的宽和高至少需要 1 米。');
+  if (Math.min(width, height) < 1) throw new Error(ui('范围的宽和高至少需要 1 米。', 'The area must be at least 1 metre wide and 1 metre high.'));
 }
 
 export function boundsFromCorners(first, second) {
@@ -49,12 +50,12 @@ function segmentsIntersect(a, b, c, d) {
 export function polygonArea(vertices, { preservePrecision = false } = {}) {
   if (!Array.isArray(vertices) || vertices.length < 3 || vertices.length > MAX_POLYGON_POINTS
     || vertices.some((vertex) => !Array.isArray(vertex) || vertex.length !== 2 || !vertex.every(Number.isFinite))) {
-    throw new Error('请用 3 到 1000 个有效的边界点圈出范围。');
+    throw new Error(ui('请用 3 到 1000 个有效的边界点圈出范围。', 'Outline the area using 3 to 1,000 valid boundary points.'));
   }
   const scale = preservePrecision ? 1 : 1_000_000;
   const points = preservePrecision ? vertices : vertices.map((vertex) => vertex.map((value) => Math.round(value * scale)));
   if (new Set(points.map(String)).size !== points.length) {
-    throw new Error('请用 3 到 1000 个不同的边界点圈出范围。');
+    throw new Error(ui('请用 3 到 1000 个不同的边界点圈出范围。', 'Outline the area using 3 to 1,000 distinct boundary points.'));
   }
   const lons = points.map(([lng]) => lng);
   const lats = points.map(([, lat]) => lat);
@@ -71,11 +72,11 @@ export function polygonArea(vertices, { preservePrecision = false } = {}) {
     const last = points.length - (i === 0 ? 1 : 0);
     for (let j = i + 2; j < last; j += 1) {
       if (segmentsIntersect(ring[i], ring[i + 1], ring[j], ring[j + 1])) {
-        throw new Error('边线相交了。撤销一个点，再沿边缘绘制。');
+        throw new Error(ui('边线相交了。撤销一个点，再沿边缘绘制。', 'The boundary lines cross. Undo a point and draw along the edge.'));
       }
     }
   }
-  if (doubledArea === 0) throw new Error('这些点没有围成面积，请调整边界。');
+  if (doubledArea === 0) throw new Error(ui('这些点没有围成面积，请调整边界。', 'These points enclose no area. Adjust the boundary.'));
   return { type: 'polygon', vertices: points.map(([lng, lat]) => [lng / scale, lat / scale]) };
 }
 
@@ -170,7 +171,7 @@ function rectangleRing([west, south, east, north]) {
 }
 
 export function areaFromCapture(coordinates) {
-  if (!Array.isArray(coordinates)) throw new Error('这条采集记录没有有效的选区。');
+  if (!Array.isArray(coordinates)) throw new Error(ui('这条采集记录没有有效的选区。', 'This survey record has no valid selection.'));
   const first = coordinates[0];
   const last = coordinates.at(-1);
   const closed = coordinates.length > 1 && first?.[0] === last?.[0] && first?.[1] === last?.[1];

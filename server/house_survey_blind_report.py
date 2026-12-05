@@ -16,6 +16,7 @@ from house_survey_blind_capture import load
 from house_survey_camera import focused_pixels
 from house_survey_google import open_frame, world
 from house_survey_store import atomic_bytes
+from survey_report_language import in_language, language, tr, write_language_script, write_report
 
 ARMS = ("A", "B")
 STATUS = {
@@ -27,6 +28,16 @@ STATUS = {
     "unscored_read": "读到门牌，未有封存答案",
     "prediction_only": "仅有推测",
     "no_coverage": "无可用机位",
+}
+STATUS_EN = {
+    "correct": 'House number and entrance match',
+    "unread": 'Unread',
+    "wrong_text": 'House-number text incorrect',
+    "wrong_house": 'Neighbouring home read',
+    "ownership_unknown": 'Household assignment unverified',
+    "unscored_read": 'Plate read; no sealed reference',
+    "prediction_only": 'Inference only',
+    "no_coverage": 'No usable viewpoint',
 }
 REASON = {
     "confirmed": "通过门面与裁切复读",
@@ -40,11 +51,29 @@ REASON = {
     "no_visible_pano": "没有正对这个入口的可用街景",
     "legible": "读数未通过完整复核",
 }
+REASON_EN = {
+    "confirmed": 'Facade and crop readings agree',
+    "hidden": 'Entrance or plate obstructed',
+    "uncertain": 'Insufficient visual evidence',
+    "clear_no_marker": 'No fixed plate found in the visible area',
+    "blurred": 'Plate present but blurred',
+    "reads_disagree": 'Original and crop readings disagree',
+    "ownership_uncertain": 'Plate’s link to this entrance unverified',
+    "different_house": 'View shows a different home',
+    "no_visible_pano": 'No usable Street View facing this entrance',
+    "legible": 'Reading did not pass full verification',
+}
 DIFFERENCE = {
     "score": "准确率有差异",
     "reading": "读数或归属有差异",
     "spelling": "牌面写法有差异",
     "unread_reason": "两组未读原因不同",
+}
+DIFFERENCE_EN = {
+    "score": 'Different scores',
+    "reading": 'Different readings or household assignments',
+    "spelling": 'Different transcriptions of the plate',
+    "unread_reason": 'Different reasons for unreadable numbers',
 }
 SHADES = {
     "both": "两组均读对",
@@ -55,25 +84,34 @@ SHADES = {
     "extra": "读到，缺封存答案",
     "unknown": "缺封存答案",
 }
+SHADES_EN = {
+    "both": 'Both groups correct',
+    "a": 'Only A correct',
+    "b": 'Only B correct',
+    "wrong": 'Wrong number or home',
+    "unread": 'Reference available; neither group correct',
+    "extra": 'Read without a sealed reference',
+    "unknown": 'No sealed reference',
+}
 LABEL = {"A": "原有拍法", "B": "加入第 3 路经验"}
+LABEL_EN = {
+    "A": 'Original capture method',
+    "B": 'Using lessons from Street 3',
+}
 
 
 def safe(value):
     return escape(str(value), quote=True)
 
 
-def write(path, text):
-    atomic_bytes(path, text.encode())
-
-
 def layout(title, css, body):
-    return f"""<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport"
+    return f"""<!doctype html><html lang="{language.get()}"><head><meta charset="utf-8"><meta name="viewport"
         content="width=device-width,initial-scale=1"><title>{safe(title)}</title><link rel="stylesheet"
         href="{css}"></head><body><main>{body}</main></body></html>"""
 
 
 def display(r):
-    status = safe(STATUS[r["status"]])
+    status = safe(tr(STATUS, STATUS_EN)[r["status"]])
     return f"<b>{safe(r['plate'])}</b> <small>{status}</small>" if r["plate"] else status
 
 
@@ -104,15 +142,15 @@ def mapped(root, rows):
         verified = next(
             (r["arms"][arm]["plate"] for arm in ARMS if r["arms"][arm]["status"] == "correct"), None
         )
-        label = f"{key}，{SHADES[tone(r)]}" + (f"，门牌 {verified}" if verified else "")
+        label = f"{key}{tr('，', ', ')}{tr(SHADES, SHADES_EN)[tone(r)]}" + (f"{tr('，门牌', ', house number')} {verified}" if verified else "")
         plaque = f'<span class="plaque side-{r["side"]}">{safe(verified)}</span>' if verified else ""
         dots.append(
             f'<a class="pin {tone(r)}" href="report/houses/{key}.html" title="{safe(label)}" '
             f'aria-label="{safe(label)}" style="left:{x:.3f}%;top:{y:.3f}%">{plaque}</a>'
         )
-    legend = "".join(f'<span><i class="{t}"></i>{s}</span>' for t, s in SHADES.items())
+    legend = "".join(f'<span><i class="{t}"></i>{s}</span>' for t, s in tr(SHADES, SHADES_EN).items())
     return (
-        '<div class="map"><img src="report/google-map.png" alt="Google Maps 卫星图，标出两条路的入口">'
+        f'<div class="map"><img src="report/google-map.png" alt="{tr('Google Maps 卫星图，标出两条路的入口', 'Google satellite map with entrances on both streets')}">'
         + "".join(dots)
         + '</div><div class="legend">'
         + legend
@@ -147,11 +185,11 @@ def street_url(shot):
 def detail_evidence(root, reading):
     shots = reading["shots"]
     if reading["crop"]:
-        return shots[reading["confirmedShot"] - 1], reading["crop"], "相机读到的固定牌面"
+        return shots[reading["confirmedShot"] - 1], reading["crop"], tr('相机读到的固定牌面', 'Fixed plate read by the camera')
     for index, shot in reversed(list(enumerate(shots, 1))):
         crop = root / "trial" / "arms" / reading["arm"] / reading["id"] / f"crop-{index}.png"
         if crop.is_file():
-            return shot, str(crop.relative_to(root)), "两次读数有分歧的裁切"
+            return shot, str(crop.relative_to(root)), tr('两次读数有分歧的裁切', 'Crop with conflicting readings')
     marked = [shot for shot in shots if shot["box"]]
     if marked:
         best = min(marked, key=lambda shot: (shot["pose"]["fov"], shot["source"] != "native"))
@@ -161,11 +199,11 @@ def detail_evidence(root, reading):
         with crop, BytesIO() as buffer:
             crop.save(buffer, "PNG")
             atomic_bytes(output, buffer.getvalue())
-        return best, str(output.relative_to(root)), "相机定位的疑似牌面，尚未核实"
+        return best, str(output.relative_to(root)), tr('相机定位的疑似牌面，尚未核实', 'Candidate plate located by the camera; unverified')
     if len(shots) > 1:
         best = min(shots[1:], key=lambda shot: shot["pose"]["fov"])
-        return best, best["file"], "最近的细节取景"
-    return shots[0] if shots else None, None, "无可核实的门牌特写"
+        return best, best["file"], tr('最近的细节取景', 'Closest detailed view')
+    return shots[0] if shots else None, None, tr('无可核实的门牌特写', 'No verifiable close-up of the plate')
 
 
 def card(root, row, arm):
@@ -173,20 +211,20 @@ def card(root, row, arm):
     shots = r["shots"]
     best, detail, detail_label = detail_evidence(root, r)
     front = shots[0]["file"] if shots else r.get("overview")
-    reason = REASON.get(r["reason"], r["reason"])
-    photos = image(front, "首次门面取景") + image(
-        detail, detail_label if detail else "无可核实的门牌特写", cls="detail" if r["crop"] else ""
+    reason = tr(REASON, REASON_EN).get(r["reason"], r["reason"])
+    photos = image(front, tr('首次门面取景', 'Initial frontage photo')) + image(
+        detail, detail_label if detail else tr('无可核实的门牌特写', 'No verifiable close-up of the plate'), cls="detail" if r["crop"] else ""
     )
-    link = f'<a href="{safe(street_url(best))}">在 Google 街景看此角度 ↗</a>' if best else ""
+    link = f'<a href="{safe(street_url(best))}">{tr('在 Google 街景看此角度 ↗', 'Open this angle in Google Street View ↗')}</a>' if best else ""
     steps = "".join(
-        image(s["file"], f"第 {i} 张 · {s['pose']['fov']:.0f}° · {REASON.get(s['reason'], s['reason'])}")
+        image(s["file"], f"{tr('第 {} 张', 'Photo {}', i)} · {s['pose']['fov']:.0f}° · {tr(REASON, REASON_EN).get(s['reason'], s['reason'])}")
         for i, s in enumerate(shots, 1)
     )
     return (
-        f'<article class="arm"><h3>组 {arm} <small>{LABEL[arm]}</small></h3>'
+        f'<article class="arm"><h3>{tr('组', 'Group')} {arm} <small>{tr(LABEL, LABEL_EN)[arm]}</small></h3>'
         f'<div class="reading">{display(r)}</div><p class="why">{safe(reason)}</p><div class="photos">{photos}</div>'
-        f"<footer>{len(shots)} 张取景 · {r['previews']} 张预览 {link}</footer>"
-        f'<details><summary>查看全部原图</summary><div class="steps">{steps}</div></details></article>'
+        f"<footer>{len(shots)} {tr('张取景 ·', 'photos ·')} {r['previews']} {tr('张预览', 'previews')} {link}</footer>"
+        f'<details><summary>{tr('查看全部原图', 'View all original photos')}</summary><div class="steps">{steps}</div></details></article>'
     )
 
 
@@ -194,28 +232,29 @@ def house_page(root, row):
     key = row["id"]
     truth = row["truth"]
     reference = (
-        f"独立复核门牌 <strong>{safe(truth['plate'])}</strong>"
+        f"{tr('独立复核门牌', 'Independently verified house number')} <strong>{safe(truth['plate'])}</strong>"
         if truth["plate"]
-        else "独立参照未能核实完整门牌"
+        else tr('独立参照未能核实完整门牌', 'Independent reference could not verify the full number')
     )
-    types = DIFFERENCE.get(row["differenceKind"], "两组结论一致")
-    gate_info = "、".join(row["outlines"]) or "卫星自动分户未匹配到此入口"
+    types = tr(DIFFERENCE, DIFFERENCE_EN).get(row["differenceKind"], tr('两组结论一致', 'Both groups agree'))
+    gate_info = tr('、', ', ').join(row["outlines"]) or tr('卫星自动分户未匹配到此入口', 'No automatic satellite outline matched this entrance')
     location = row["point"]
     reference_images = (
-        image(truth.get("crop") if truth["plate"] else None, "封存的门牌裁切", cls="proof")
+        image(truth.get("crop") if truth["plate"] else None, tr('封存的门牌裁切', 'Sealed reference crop'), cls="proof")
         if truth["plate"]
         else ""
     )
-    link = '<a href="../../report.html#results">返回两条路的结果</a>'
+    link = f'<a href="../../report.html#results">{tr('返回两条路的结果', 'Back to results for both streets')}</a>'
     body = (
         f'<nav>{link}</nav><section id="comparison"><header><p class="eyebrow">Jalan Desa Temiang {row["street"]}</p>'
         f'<h1>{key}</h1><p>{types} · {reference}</p></header><div class="arms">'
         + "".join(card(root, row, a) for a in ARMS)
         + "</div>"
-        + f'<div class="proofline">{reference_images}<div><b>入口</b> {location["lat"]:.7f}, {location["lng"]:.7f}'
-        f"<br>{safe(gate_info)}<br>Google Street View · 2025 年 3 月</div></div></section>"
+        + f'<div class="proofline">{reference_images}<div><b>{tr('入口', 'Entrance')}</b> {location["lat"]:.7f}, {location["lng"]:.7f}'
+        f"<br>{safe(gate_info)}<br>{tr('Google Street View · 2025 年 3 月', 'Google Street View · March 2025')}</div></div></section>"
     )
-    write(root / "report" / "houses" / f"{key}.html", layout(key, "../style.css", body))
+    write_report(root / "report" / "houses" / f"{key}.html", layout(key, "../style.css", body),
+                 "../survey-report-language.js")
 
 
 def scores_table(metrics):
@@ -227,32 +266,40 @@ def scores_table(metrics):
             f"<tr><th>{name}</th><td>{scope['gates']}</td><td>{count}</td><td>{a} / {count}</td><td>{b} / {count}</td></tr>"
         )
     return (
-        "<table><thead><tr><th>街道</th><th>入口</th><th>有答案</th><th>A 正确</th><th>B 正确</th></tr></thead><tbody>"
+        f"<table><thead><tr><th>{tr('街道', 'Street')}</th><th>{tr('入口', 'Entrance')}</th><th>{tr('有答案', 'Reference available')}</th><th>{tr('A 正确', 'A correct')}</th><th>{tr('B 正确', 'B correct')}</th></tr></thead><tbody>"
         + "".join(parts)
         + "</tbody></table>"
     )
 
 
 def result_table(rows):
-    tr = []
+    table_rows = []
     for r in rows:
         key = r["id"]
-        ref = safe(r["truth"]["plate"] or "未核实")
+        ref = safe(r["truth"]["plate"] or tr('未核实', 'Unverified'))
         kind = r["differenceKind"] or "same"
-        tr.append(
+        table_rows.append(
             f'<tr data-kind="{kind}" data-street="{r["street"]}"><th><a href="report/houses/{key}.html">{key}</a></th>'
             f"<td>{ref}</td><td>{display(r['arms']['A'])}</td><td>{display(r['arms']['B'])}</td>"
             f"<td>{len(r['arms']['A']['shots'])} / {len(r['arms']['B']['shots'])}</td></tr>"
         )
     return (
-        '<div class="scroll"><table id="gate-table"><thead><tr><th>入口编号</th><th>封存答案</th><th>组 A</th><th>组 B</th>'
-        "<th>取景张数 A / B</th></tr></thead><tbody>" + "".join(tr) + "</tbody></table></div>"
+        f'<div class="scroll"><table id="gate-table"><thead><tr><th>{tr('入口编号', 'Entrance ID')}</th><th>{tr('封存答案', 'Sealed reference')}</th><th>{tr('组 A', 'Group A')}</th><th>{tr('组 B', 'Group B')}</th>'
+        f"<th>{tr('取景张数 A / B', 'Photos A / B')}</th></tr></thead><tbody>" + "".join(table_rows) + "</tbody></table></div>"
     )
 
 
 def report(root):
     data = load(root / "results.json")
     copyfile(Path(__file__).with_name("house_survey_blind_report.css"), root / "report" / "style.css")
+    write_language_script(root / "report")
+    for locale in ("en", "zh-Hans"):
+        with in_language(locale):
+            render_report(root, data)
+    export_tables(root, data["rows"])
+
+
+def render_report(root, data):
     s = data["summary"]
     rows = data["rows"]
     a, b = (s["groups"][k] for k in ARMS)
@@ -263,7 +310,7 @@ def report(root):
     shown.update(tip for r in rows for shot in r["arms"]["B"]["shots"] for tip in shot["lessonIds"])
     known_rate = f"{100 * n / s['gates']:.1f}%" if s["gates"] else "0%"
     gain = 100 * (b["correct"] - a["correct"]) / n if n else None
-    change = f"{gain:+.0f} 个百分点" if gain is not None else "暂无评分样本"
+    change = f"{gain:+.0f} {tr('个百分点', 'percentage points')}" if gain is not None else tr('暂无评分样本', 'No scorable sample')
     coverage = load(root / "trial" / "coverage.json")
     unframed = sum(r["gatesWithoutOutline"] for r in coverage.values())
     raw = sum(r["rawOutlines"] for r in coverage.values())
@@ -273,64 +320,89 @@ def report(root):
         return f"<div><span>{label}</span><strong>{value}</strong></div>"
 
     metrics = (
-        metric("住宅入口", s["gates"])
-        + metric("独立答案", n)
-        + metric("A 组读对", a["correct"])
-        + metric("B 组读对", b["correct"])
+        metric(tr('住宅入口', 'Residential entrances'), s["gates"])
+        + metric(tr('独立答案', 'Independent references'), n)
+        + metric(tr('A 组读对', 'Group A correct'), a["correct"])
+        + metric(tr('B 组读对', 'Group B correct'), b["correct"])
     )
+    method = tr(
+        "A 使用原有拍法。B 从第 3 路的 {0} 条历史经验中，按拍摄部位用到了 {1} 条。"
+        "两组都用 {2}，每户最多 {3} 张预览和 {4} 张正式取景。",
+        "A used the original capture method. B applied {1} of the {0} lessons from Street 3 to relevant views. "
+        "Both groups used {2}, with a limit of {3} previews and {4} photos per home.",
+        len(lessons), len(shown), safe(c["model"]), c["previewBudget"], c["photoBudget"],
+    )
+    outcomes = tr(
+        "在可评分入口中，B 相对 A 为 <strong>{0}</strong>。仅 A 读对 {1} 户，仅 B 读对 {2} 户。"
+        "独立照片能确认答案的入口占 {3}。配对精确检验 p = {4:.3f}。",
+        "Among scorable entrances, B’s accuracy difference from A was <strong>{0}</strong>. "
+        "A alone correctly identified {1} homes, and B alone identified {2}. "
+        "Independent images provided a reference for {3} of entrances. Paired exact test p = {4:.3f}.",
+        change, len(s["aOnly"]), len(s["bOnly"]), known_rate, s["twoSidedExactP"],
+    )
+    photo_total = tr("两组实际用了 {} / {} 张正式取景。", "Photos taken by A / B: {} / {}.", a["photos"], b["photos"])
+    title = tr("第 12、13 路门牌盲测", "Blind house-number trial on Streets 12 and 13")
     result = (
-        f'<div class="intro"><header><p class="eyebrow">Alamat / Google Street View</p><h1>第 12、13 路门牌盲测</h1>'
-        f'<p>Jalan Desa Temiang · 芙蓉 · 影像摄于 2025 年 3 月</p></header><div class="metrics">{metrics}</div>'
-        f"<h2>同一批入口，两种拍法</h2><p>A 使用原有拍法。B 从第 3 路的 {len(lessons)} 条历史经验中，按拍摄部位用到了 {len(shown)} 条。"
-        f"两组都用 {safe(c['model'])}，每户最多 {c['previewBudget']} 张预览和 {c['photoBudget']} 张正式取景。</p>"
-        + scores_table({f"第 {k} 路": v for k, v in data["streets"].items()})
-        + f"<p>在可评分入口中，B 相对 A 为 <strong>{change}</strong>。仅 A 读对 {len(s['aOnly'])} 户，仅 B 读对 {len(s['bOnly'])} 户。"
-        f"独立照片能确认答案的入口占 {known_rate}。配对精确检验 p = {s['twoSidedExactP']:.3f}。</p>"
-        + f"<p>两组实际用了 {a['photos']} / {b['photos']} 张正式取景。"
-        f'<a href="#results">逐户看照片 ↓</a></p></div>'
+        f'<div class="intro"><header><p class="eyebrow">Alamat / Google Street View</p><h1>{title}</h1>'
+        f'<p>{tr("Jalan Desa Temiang · 芙蓉 · 影像摄于 2025 年 3 月", "Jalan Desa Temiang · Seremban · imagery from March 2025")}</p>'
+        f'</header><div class="metrics">{metrics}</div><h2>{tr("同一批入口，两种拍法", "The same entrances, two capture methods")}</h2><p>{method}</p>'
+        + scores_table({tr("第 {} 路", "Street {}", k): v for k, v in data["streets"].items()})
+        + f'<p>{outcomes}</p><p>{photo_total} <a href="#results">{tr("逐户看照片 ↓", "View household photos ↓")}</a></p></div>'
     )
     table = result_table(rows)
-    diff_types = "".join(f'<option value="{k}">{v}</option>' for k, v in DIFFERENCE.items())
-    detail_list = "、".join(f'<a href="report/houses/{k}.html">{k}</a>' for k in s["bOnly"]) or "无"
-    losses = "、".join(f'<a href="report/houses/{k}.html">{k}</a>' for k in s["aOnly"]) or "无"
-    filters = """<script>const gateRows=[...document.querySelectorAll('#gate-table tbody tr')];
-       function draw(){const k=document.querySelector('#kind').value, s=document.querySelector('#street').value;
-       let visible=0;for(const tr of gateRows){tr.hidden=!!((s&&tr.dataset.street!==s)||
-       (k==='different'?tr.dataset.kind==='same':k&&tr.dataset.kind!==k)); if(!tr.hidden)visible++}
-       document.querySelector('#visible').textContent=visible+' 户';}
+    diff_types = "".join(f'<option value="{k}">{v}</option>' for k, v in tr(DIFFERENCE, DIFFERENCE_EN).items())
+    detail_list = tr('、', ', ').join(f'<a href="report/houses/{k}.html">{k}</a>' for k in s["bOnly"]) or tr('无', 'None')
+    losses = tr('、', ', ').join(f'<a href="report/houses/{k}.html">{k}</a>' for k in s["aOnly"]) or tr('无', 'None')
+    filters = f"""<script>const gateRows=[...document.querySelectorAll('#gate-table tbody tr')];
+       function draw(){{const k=document.querySelector('#kind').value, s=document.querySelector('#street').value;
+       let visible=0;for(const tr of gateRows){{tr.hidden=!!((s&&tr.dataset.street!==s)||
+       (k==='different'?tr.dataset.kind==='same':k&&tr.dataset.kind!==k)); if(!tr.hidden)visible++}}
+       document.querySelector('#visible').textContent=visible+' {tr('户', 'homes')}';}}
        document.querySelectorAll('select').forEach(el=>el.addEventListener('change',draw));draw();</script>"""
     audit_note = ""
     earlier = root / "first-pass" / "results.json"
     if earlier.is_file():
         prior = load(earlier)["summary"]
-        audit_note = (
-            f"<p>首轮 A 读对 {prior['groups']['A']['correct']}/{prior['known']}，B 读对 "
-            f"{prior['groups']['B']['correct']}/{prior['known']}。复查发现测评程序会跳过小于 10° 的变焦请求，"
-            "本轮给两组接上正式相机的变焦限制，沿用封存的入口、答案和拍摄预算。"
-            '<a href="first-pass/report.html">查看首轮原始报告</a></p>'
-        )
-    grade_note = (
-        f"<p>在有封存答案的入口，A 有 {a['knownStatus'].get('wrong_text', 0)} 户读错文字，"
-        f"{a['knownStatus'].get('wrong_house', 0)} 户读到邻户；B 分别为 {b['knownStatus'].get('wrong_text', 0)} 户和 "
-        f"{b['knownStatus'].get('wrong_house', 0)} 户。推测号不参加实拍评分。</p>"
+        audit_note = "<p>" + tr(
+            "首轮 A 读对 {0}/{2}，B 读对 {1}/{2}。复查发现测评程序会跳过小于 10° 的变焦请求，"
+            "本轮给两组接上正式相机的变焦限制，沿用封存的入口、答案和拍摄预算。",
+            "In the first pass, A correctly read {0}/{2} and B read {1}/{2}. "
+            "The evaluation skipped zoom requests below 10°. This run applied the production camera’s zoom limit "
+            "to both groups, keeping the sealed entrances, references and capture budgets.",
+            prior["groups"]["A"]["correct"], prior["groups"]["B"]["correct"], prior["known"],
+        ) + f' <a href="first-pass/report.html">{tr("查看首轮原始报告", "View the original first-pass report")}</a></p>'
+    grade_note = "<p>" + tr(
+        "在有封存答案的入口，A 有 {0} 户读错文字，{1} 户读到邻户；B 分别为 {2} 户和 {3} 户。推测号不参加实拍评分。",
+        "Among entrances with sealed references, A had {0} incorrect transcriptions and {1} readings from neighbouring homes. "
+        "B had {2} and {3}, respectively. Inferred numbers are excluded from photographic scores.",
+        a["knownStatus"].get("wrong_text", 0), a["knownStatus"].get("wrong_house", 0),
+        b["knownStatus"].get("wrong_text", 0), b["knownStatus"].get("wrong_house", 0),
+    ) + "</p>"
+    coverage_note = tr(
+        "卫星自动分户给出 {0} 个候选框。{1} 个街景入口未匹配到自动框，两组都用同一个已定位的院门取景。"
+        "街景清点排除了 {2} 个重复入口和 {3} 个非住宅，另外 {4} 处边界未能确定。"
+        "独立参照无法判明的 {5} 户保留照片及未读原因。地图点位是街景估算的院门位置。",
+        "Automatic satellite subdivision yielded {0} candidate outlines. {1} Street View entrances had no matching "
+        "outline. Both groups used the same located gate for each. The audit excluded {2} duplicate entrances "
+        "and {3} non-residential sites; {4} boundaries remain unresolved. Photos and unread reasons are available "
+        "for the {5} homes without an independent reference. Map pins mark gate positions estimated from Street View.",
+        raw, unframed, excluded["duplicate"], excluded["not_house"], excluded["uncertain"], s["unknown"],
     )
     more = (
-        f'<section id="results"><h2>逐户证据</h2><p>仅 B 读对　{detail_list}<br>仅 A 读对　{losses}</p>'
-        f"<p>卫星自动分户给出 {raw} 个候选框。{unframed} 个街景入口未匹配到自动框，两组都用同一个已定位的院门取景。"
-        f"街景清点排除了 {excluded['duplicate']} 个重复入口和 {excluded['not_house']} 个非住宅，另外 {excluded['uncertain']} 处边界未能确定。"
-        f"独立参照无法判明的 {s['unknown']} 户保留照片及未读原因。地图点位是街景估算的院门位置。</p>"
+        f'<section id="results"><h2>{tr('逐户证据', 'Household evidence')}</h2><p>{tr('仅 B 读对', 'Only B correct')}　{detail_list}<br>{tr('仅 A 读对', 'Only A correct')}　{losses}</p>'
+        f"<p>{coverage_note}</p>"
         + grade_note
         + audit_note
-        + f'<p><a href="report/differences.html">查看 {len(data["different"])} 户差异截图</a> · '
-        '<a href="report/scores.csv">逐户 CSV</a> · <a href="report/blind-trial.sqlite3">调查数据库</a></p>'
-        f'<div class="controls"><label>街道 <select id="street"><option value="">两条路</option><option>12</option><option>13</option></select></label>'
-        f'<label>结果 <select id="kind"><option value="">全部</option><option value="different">仅差异户</option>{diff_types}'
-        f'<option value="same">结论一致</option></select></label><output id="visible"></output></div>{table}</section>{filters}'
+        + f'<p><a href="report/differences.html">{tr('查看', 'View')} {len(data["different"])} {tr('户差异截图', 'household comparison screenshots')}</a> · '
+        f'<a href="report/scores.csv">{tr('逐户 CSV', 'Household CSV')}</a> · <a href="report/blind-trial.sqlite3">{tr('调查数据库', 'Survey database')}</a></p>'
+        f'<div class="controls"><label>{tr('街道', 'Street')} <select id="street"><option value="">{tr('两条路', 'Both streets')}</option><option>12</option><option>13</option></select></label>'
+        f'<label>{tr('结果', 'Result')} <select id="kind"><option value="">{tr('全部', 'All')}</option><option value="different">{tr('仅差异户', 'Differences only')}</option>{diff_types}'
+        f'<option value="same">{tr('结论一致', 'Matching findings')}</option></select></label><output id="visible"></output></div>{table}</section>{filters}'
     )
-    write(
+    write_report(
         root / "report.html",
         layout(
-            "第 12、13 路门牌盲测",
+            tr('第 12、13 路门牌盲测', 'Blind house-number trial on Streets 12 and 13'),
             "report/style.css",
             '<section id="overview"><div class="atlas">'
             + mapped(root, rows)
@@ -339,6 +411,7 @@ def report(root):
             + "</section>"
             + more,
         ),
+        "report/survey-report-language.js",
     )
     differences = []
     for row in rows:
@@ -346,13 +419,13 @@ def report(root):
         if row["different"]:
             key = row["id"]
             differences.append(
-                f'<article><h3><a href="houses/{key}.html">{key}</a> <small>{DIFFERENCE[row["differenceKind"]]}</small></h3>'
+                f'<article><h3><a href="houses/{key}.html">{key}</a> <small>{tr(DIFFERENCE, DIFFERENCE_EN)[row["differenceKind"]]}</small></h3>'
                 f'<a href="screenshots/{key}.png"><img loading="lazy" class="diffshot" src="screenshots/{key}.png" '
-                f'alt="{key} 两组取景与门牌对照"></a></article>'
+                f'alt="{key} {tr('两组取景与门牌对照', 'comparison of views and house-number readings')}"></a></article>'
             )
-    gallery = '<nav><a href="../report.html">返回地图</a></nav><h1>逐户差异截图</h1>' + "".join(differences)
-    write(root / "report" / "differences.html", layout("逐户差异截图", "style.css", gallery))
-    export_tables(root, rows)
+    gallery = f'<nav><a href="../report.html">{tr('返回地图', 'Back to map')}</a></nav><h1>{tr('逐户差异截图', 'Household comparison screenshots')}</h1>' + "".join(differences)
+    write_report(root / "report" / "differences.html", layout(tr('逐户差异截图', 'Household comparison screenshots'), "style.css", gallery),
+                 "survey-report-language.js")
 
 
 def export_tables(root, rows):

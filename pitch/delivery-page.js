@@ -1,5 +1,8 @@
 import { claimDeliveryShare, renderDeliveryDetails } from './delivery-client.js';
 import { connectDeliveryVoice } from './delivery-voice.js';
+import { initializeLanguage, setText } from './language.js';
+
+initializeLanguage();
 
 const action = document.querySelector('#receiver-claim');
 const ready = document.querySelector('#receiver-ready');
@@ -25,12 +28,12 @@ function updateLink() {
   voiceToken = undefined;
   voice.hidden = true;
   ask.disabled = false;
-  ask.textContent = '语音问路';
-  voiceStatus.textContent = '';
+  setText(ask, '语音问路', 'Ask for directions');
+  setText(voiceStatus, '');
   details.replaceChildren();
-  title.textContent = '';
-  note.textContent = '';
-  errorMessage.textContent = '';
+  setText(title, '');
+  setText(note, '');
+  setText(errorMessage, '');
   result.hidden = true;
   ready.hidden = false;
   action.disabled = false;
@@ -45,41 +48,42 @@ action.addEventListener('click', async () => {
   const requestRevision = revision;
   const stillCurrent = () => requestRevision === revision && fragment === location.hash;
   action.disabled = true;
-  errorMessage.textContent = '';
+  setText(errorMessage, '');
   try {
     const delivery = await claimDeliveryShare(fragment.slice(1));
     if (!stillCurrent()) return;
     ready.hidden = true;
     result.hidden = false;
-    title.textContent = delivery ? '配送 ' + delivery.orderId : '通行证已失效';
     if (delivery) {
+      setText(title, '配送 ' + delivery.orderId, 'Delivery ' + delivery.orderId);
       renderDeliveryDetails(details, delivery);
       voiceToken = delivery.voiceToken;
       voice.hidden = !voiceToken || !navigator.mediaDevices?.getUserMedia;
+      setText(note, '本次领取已用掉这张通行证。', 'Claiming these details used up this delivery pass.');
+    } else {
+      setText(title, '通行证已失效', 'Delivery pass no longer valid');
+      setText(note, '这张 QR 已被领取或超过有效时间。', 'This QR code has already been claimed or has expired.');
     }
-    note.textContent = delivery
-      ? '本次领取已用掉这张通行证。'
-      : '这张 QR 已被领取或超过有效时间。';
     title.focus();
   } catch {
     if (stillCurrent()) {
-      errorMessage.textContent = '暂时无法连接 Alamat，请重试。';
+      setText(errorMessage, '暂时无法连接 Alamat，请重试。', 'Couldn’t connect to Alamat. Please try again.');
       action.disabled = false;
     }
   }
 });
 
-function finishVoice(message, canRetry = false) {
+function finishVoice(message, messageEn, canRetry = false) {
   voiceRequest = undefined;
-  ask.textContent = '语音问路';
+  setText(ask, '语音问路', 'Ask for directions');
   ask.disabled = !canRetry;
-  voiceStatus.textContent = message;
+  setText(voiceStatus, message, messageEn);
 }
 
 function stopVoice() {
   if (!voiceRequest) return;
   voiceRequest.abort();
-  finishVoice('已关闭语音。', Boolean(voiceToken));
+  finishVoice('已关闭语音。', 'Voice directions ended.', Boolean(voiceToken));
 }
 
 window.addEventListener('pagehide', stopVoice);
@@ -88,19 +92,21 @@ ask.addEventListener('click', async () => {
   if (!voiceToken) return;
   const request = new AbortController();
   voiceRequest = request;
-  ask.textContent = '取消连接';
-  voiceStatus.textContent = '正在连接语音…';
+  setText(ask, '取消连接', 'Cancel');
+  setText(voiceStatus, '正在连接语音…', 'Connecting to voice directions…');
   try {
     await connectDeliveryVoice(voiceToken, request.signal, finishVoice, () => { voiceToken = undefined; });
     if (request.signal.aborted) return;
-    ask.textContent = '结束语音';
-    voiceStatus.textContent = '可以问「这扇门怎么认？」';
+    setText(ask, '结束语音', 'End voice directions');
+    setText(voiceStatus, '可以问「这扇门怎么认？」', 'Try asking, “How do I recognize the gate?”');
   } catch (error) {
     if (request.signal.aborted) return;
     if (error.name === 'NotAllowedError') {
-      finishVoice('请允许使用麦克风后重试。交收指引也在上方。', true);
+      finishVoice('请允许使用麦克风后重试。交收指引也在上方。',
+        'Allow microphone access and try again. You can also read the handoff instructions above.', true);
     } else {
-      finishVoice('语音暂不可用。请查看上方交收指引。');
+      finishVoice('语音暂不可用。请查看上方交收指引。',
+        'Voice directions are unavailable. See the handoff instructions above.');
     }
   }
 });

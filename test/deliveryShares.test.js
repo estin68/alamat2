@@ -32,6 +32,18 @@ test('a delivery with no optional fields exposes only the handoff and order refe
   assert.throws(() => shares.issue(order, ['internalNotes'], 60_000), TypeError);
 });
 
+test('shares both handoff translations and releases a translated demo name only when opted in', (t) => {
+  const shares = createDeliveryShares();
+  t.after(() => shares.close());
+  const bilingual = { ...order, handoff: '交收点', handoffEn: 'Meeting point', name: '示例姓名', nameEn: 'Demo name' };
+  const required = { orderId: order.id, handoff: bilingual.handoff, handoffEn: bilingual.handoffEn };
+
+  const restricted = shares.issue(bilingual, ['phone'], 60_000);
+  assert.deepEqual(shares.claim(restricted.token), { ...required, phone: order.phone });
+  const withName = shares.issue(bilingual, ['name'], 60_000);
+  assert.deepEqual(shares.claim(withName.token), { ...required, name: bilingual.name, nameEn: bilingual.nameEn });
+});
+
 test('unused delivery tokens stop working at expiry', (t) => {
   let time = 1000;
   const shares = createDeliveryShares({ now: () => time });

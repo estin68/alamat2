@@ -1,0 +1,21 @@
+[data-language-switch] {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 1320px;
+  margin: 12px auto 0;
+  padding: 0 24px;
+}
+[data-language-switch] button {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid #a9bdab;
+  border-radius: 4px;
+  background: #fff;
+  color: #19392c;
+  font: 600 14px system-ui, sans-serif;
+  cursor: pointer;
+}
+[data-language-switch] button[aria-pressed="true"] { background: #19392c; color: #fff; font-weight: 750; }
+[data-language-switch] button:focus-visible { outline: 3px solid #a25c26; outline-offset: 2px; }

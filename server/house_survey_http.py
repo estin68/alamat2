@@ -2,6 +2,7 @@
 
 import re
 from functools import lru_cache
+from pathlib import Path
 from urllib.parse import parse_qs
 
 from address_resolver import registry_path, resolve_address
@@ -9,6 +10,7 @@ from house_survey import HOUSE_ID, RUN_ID, SurveyService
 from house_survey_google import SurveyError, compare_literal
 from house_survey_replay import outline_replay, save_outline_review, submit_outline_recheck
 from house_survey_recheck import MAX_RECHECK_BODY as MAX_RECHECK_BODY
+from house_survey_report import REASONS_EN, ROLES_EN
 from house_survey_recorded import recorded_addresses
 from house_survey_store import SurveyStore, database_path, evidence_path
 
@@ -21,7 +23,7 @@ REVIEW = re.compile(rf"{API}/({RUN_ID})/houses/({HOUSE_ID})/reviews")
 HOUSE_RECHECK = re.compile(rf"{API}/({RUN_ID})/houses/({HOUSE_ID})/recheck")
 SHOT_NUMBER = r"[1-9][0-9]*"
 ZOOM = re.compile(rf"{API}/({RUN_ID})/houses/({HOUSE_ID})/shots/({SHOT_NUMBER})/zoom")
-ARCHIVE = re.compile(rf"/survey-evidence/({RUN_ID})/(index\.html|plan\.png|houses/{HOUSE_ID}\.html|photos/{HOUSE_ID}-{SHOT_NUMBER}\.(?:jpg|png)|frontage/[0-9a-f]{{64}}|zoom/{HOUSE_ID}-{SHOT_NUMBER}-[0-9a-f]{{24}}\.png)")
+ARCHIVE = re.compile(rf"/survey-evidence/({RUN_ID})/(index(?:\.zh)?\.html|plan\.png|survey-report-language\.js|houses/{HOUSE_ID}(?:\.zh)?\.html|photos/{HOUSE_ID}-{SHOT_NUMBER}\.(?:jpg|png)|frontage/[0-9a-f]{{64}}|zoom/{HOUSE_ID}-{SHOT_NUMBER}-[0-9a-f]{{24}}\.png)")
 
 
 @lru_cache(maxsize=1)
@@ -57,7 +59,10 @@ def select_houses(run, query):
 def get(path, query):
     service = survey_service()
     if path == API + "/config":
-        return {**service.configuration(), "attemptLimit": service.store.attempt_limit()}
+        config = {**service.configuration(), "attemptLimit": service.store.attempt_limit()}
+        if parse_qs(query, max_num_fields=12).get("lang") == ["en"]:
+            config.update(reasons=REASONS_EN, roles=ROLES_EN)
+        return config
     if path == API:
         return {"surveys": service.store.recent("google")}
     if path == API + "/recorded-addresses":
@@ -130,13 +135,15 @@ def post(path, body):
     raise SurveyError("not_found", "找不到调查接口。", 404)
 
 
-def media(path):
+def media(path, query=""):
     match = ARCHIVE.fullmatch(path)
     if not match:
         raise SurveyError("not_found", "找不到证据文件。", 404)
     run, filename = match.groups()
     store = survey_service().store
     store.require_google(run)
+    if filename == "survey-report-language.js":
+        return Path(__file__).with_name(filename).read_bytes(), "text/javascript"
     if filename.startswith("photos/"):
         raw = store.photo(run, filename.split("/", 1)[1])
         if raw is not None:
@@ -149,7 +156,12 @@ def media(path):
             return raw, "image/png"
     else:
         try:
-            return (store.evidence / run / filename).read_bytes(), "image/png" if filename == "plan.png" else "text/html"
+            file = store.evidence / run / filename
+            if file.suffix == ".html" and not filename.endswith(".zh.html") and parse_qs(query).get("lang") == ["zh-Hans"]:
+                chinese = file.with_suffix(".zh.html")
+                if chinese.is_file():
+                    file = chinese
+            return file.read_bytes(), "image/png" if filename == "plan.png" else "text/html"
         except FileNotFoundError:
             pass
     raise SurveyError("not_found", "找不到原始照片或证据页。", 404)

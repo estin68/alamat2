@@ -11,16 +11,16 @@ test('household progress distinguishes a recorded attempt, an unassigned read an
   const note = { label: '屋门已对准，放大仍辨不清', text: '棕色屋门已对准。', photos: [] };
   const photographed = { status: 'pending', captureNotes: [note] };
   assert.equal(householdProgress(photographed).text, note.text);
-  assert.match(householdNumberingNote({ ...photographed, reason: 'needs_anchors' }), /这户已调查.*同侧两端.*补号/);
+  assert.match(householdNumberingNote({ ...photographed, reason: 'needs_anchors' }), /home has been surveyed.*estimated.*both end readings.*same side/);
   assert.equal(householdNumberingNote({ status: 'pending', reason: 'needs_anchors' }), '');
   const reading = { status: 'pending', visibility: 'unassigned', attempts: [
     { role: 'wide', doorVisible: true }, { role: 'detail', visibility: 'unassigned', readings: ['52'] }] };
-  assert.deepEqual(householdProgress(reading), { label: '拍到 52，归属待核',
-    text: '已存 2 张取景记录，包括入口广角和放大特写。照片中的读数为 52，目前还无法确认属于这户。' });
+  assert.deepEqual(householdProgress(reading), { label: 'Photographed 52 · home unverified',
+    text: 'Saved 2 views, including wide entrance view and close-up. The photos show 52. Their link to this home is unverified.' });
   assert.equal(householdProgress({ ...photographed, status: 'inferred', number: '16', between: 2,
-    anchors: [{number: '14'}, {number: '20'}] }).label, '按邻户推算 · 16');
-  assert.equal(householdProgress({ status: 'pending' }).label, '尚无逐户取景记录');
-  assert.equal(householdProgress({ ...photographed, status: 'verified', number: '18' }).label, '门牌已确认 · 18');
+    anchors: [{number: '14'}, {number: '20'}] }).label, 'Inferred from neighbours · 16');
+  assert.equal(householdProgress({ status: 'pending' }).label, 'No household photos on record');
+  assert.equal(householdProgress({ ...photographed, status: 'verified', number: '18' }).label, 'House number confirmed · 18');
 });
 
 async function loadComponents(entry) {
@@ -32,7 +32,10 @@ async function loadComponents(entry) {
   });
   const chunk = bundle.output.find((entry) => entry.isEntry);
   const compiled = { exports: {} };
-  Function('module', 'exports', 'require', chunk.code)(compiled, compiled.exports, createRequire(import.meta.url));
+  // These archived Chinese components also consume the bilingual survey-photo formatters.
+  const browser = { location: new URL('https://example.test/?lang=zh-Hans'), addEventListener() {} };
+  Function('module', 'exports', 'require', 'window', 'document', chunk.code)(
+    compiled, compiled.exports, createRequire(import.meta.url), browser, { documentElement: {} });
   return compiled.exports;
 }
 
@@ -125,33 +128,33 @@ test('a reopened Jalan 6 batch keeps its original range and distinguishes candid
 test('a readable plaque without a location counts once and a navigation preview adds no analysis', () => {
   const photo = { readingSource: 'ocr', unlocatedReadings: ['60'], candidateReadings: ['60'] };
   const result = summarizePhotos([photo, { candidateReadings: ['42'] }, { viewRole: 'step' }]);
-  assert.equal(photoReadRate(result), '1/2（50%）');
+  assert.equal(photoReadRate(result), '1/2 (50%)');
   assert.deepEqual([...result.readings.keys()], ['60']);
   assert.deepEqual([...result.candidates.keys()], ['42']);
-  assert.equal(photoReadingText(photo), '本地 OCR读到 60，户位待定位');
+  assert.equal(photoReadingText(photo), 'Local OCR read 60 · home not yet located');
   assert.equal(summarizePhotos([{ readings: ['12'], unlocatedReadings: ['60'] }]).readFrames, 1);
-  assert.equal(photoReadRate(summarizePhotos([photo, { readings: ['14'], repeatedImage: true }, {}]).fresh), '1/2（50%）');
+  assert.equal(photoReadRate(summarizePhotos([photo, { readings: ['14'], repeatedImage: true }, {}]).fresh), '1/2 (50%)');
   const reviewed = summarizePhotos([{ ...photo, reviewFeedbackPhoto: { href: '/copy', feedback: { action: 'correct', literal: '60' } } }]);
   assert.equal(reviewed.reviewedFrames, 1);
   assert.equal(reviewed.confirmed[0].href, '/copy');
   assert.equal(reviewed.analyzedFrames, 1);
   const original = { href: '/read-60', candidateReadings: ['60'], reviewPhoto: { href: '/unreadable' } };
   assert.equal(feedbackPhoto(original).href, '/read-60');
-  assert.equal(photoReadRate(summarizePhotos([])), '暂无已识别照片');
+  assert.equal(photoReadRate(summarizePhotos([])), 'No analysed photos yet');
 });
 
 test('a single photo preserves its reader and accepts a direct confirmation only for a unique number', () => {
   const photo = { readings: [], candidateReadings: ['3'], candidateSource: 'openai' };
-  assert.match(photoReadingText(photo), /OpenAI 视觉候选 3/);
+  assert.match(photoReadingText(photo), /OpenAI vision candidate: 3/);
   assert.equal(photoReadingText({ candidateReadings: ['68'], candidateSource: 'ocr', visionStatus: 'failed' }),
-    '本地 OCR候选 68 · OpenAI 暂未能判断入口');
+    'Local OCR candidate: 68 · OpenAI could not identify the entrance');
   assert.equal(confirmableLiteral(photo), '3');
   assert.equal(confirmableLiteral({ ...photo, readings: ['3','4'] }), null);
   assert.equal(confirmableLiteral({ ...photo, candidateReadings: ['3','4'] }), null);
   assert.equal(confirmableLiteral({}), null);
-  assert.equal(photoFeedbackText({ ...photo, feedback: { action: 'missed', literal: '8' } }), '人工纠正为 8');
+  assert.equal(photoFeedbackText({ ...photo, feedback: { action: 'missed', literal: '8' } }), 'Reviewer corrected the number to 8');
   assert.match(photoFeedbackText({ ...photo, feedback: { action: 'correct', literal: '3',
-    registry: { status: 'address_already_registered', addressId: 'another-original' } } }), /同号已有独立记录，本张照片的户位待定位/);
+    registry: { status: 'address_already_registered', addressId: 'another-original' } } }), /A separate record already has this number.*home in this photo is still unlocated/);
 });
 
 test('archived selections explain unavailable household totals and the scope of a cold survey', async () => {

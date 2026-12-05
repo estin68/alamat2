@@ -1,3 +1,5 @@
+import { getLanguage, setText } from './language.js';
+
 async function postJson(path, input) {
   const response = await fetch(path, {
     method: 'POST',
@@ -23,7 +25,7 @@ export function confirmAddressEvidence(evidenceId, candidateId) {
 }
 
 export function issueDeliveryShare(addressRef, handoffMode, fields) {
-  return postJson('/api/delivery-shares', { addressRef, handoffMode, fields });
+  return postJson('/api/delivery-shares', { addressRef, handoffMode, fields, lang: getLanguage() });
 }
 
 export function claimDeliveryShare(token) {
@@ -31,17 +33,21 @@ export function claimDeliveryShare(token) {
 }
 
 export function renderDeliveryDetails(container, delivery) {
-  const rows = [['交收指引', delivery.handoff], ['完整地址', delivery.address],
-    ['收件人姓名', delivery.name], ['联系电话', delivery.phone]];
+  const rows = [
+    ['交收指引', 'Handoff instructions', delivery.handoff, delivery.handoffEn],
+    ['完整地址', 'Full address', delivery.address],
+    ['收件人姓名', 'Recipient name', delivery.name, delivery.nameEn],
+    ['联系电话', 'Phone number', delivery.phone],
+  ];
   container.replaceChildren();
-  for (const [label, value] of rows) {
+  for (const [label, labelEn, value, valueEn] of rows) {
     if (!value) continue;
     const row = document.createElement('div');
     const term = document.createElement('dt');
     const detail = document.createElement('dd');
-    term.textContent = label;
-    detail.textContent = value;
     row.append(term, detail);
     container.append(row);
+    setText(term, label, labelEn);
+    setText(detail, value, valueEn);
   }
 }

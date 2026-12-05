@@ -1,5 +1,6 @@
 import { distanceBetween } from '../src/lineGeometry.js';
 import { investigateAddress } from './delivery-client.js';
+import { setText } from './language.js';
 
 const form = document.querySelector('#accuracy-form');
 const dialog = document.querySelector('#accuracy-dialog');
@@ -43,11 +44,13 @@ function readMeasurement(fields) {
   return coordinateFields.every((key) => points[key]) ? { fields, points } : null;
 }
 
-function formatDistance(meters) {
-  if (meters >= 1000) {
-    return new Intl.NumberFormat('zh-Hans', { maximumFractionDigits: 1 }).format(meters / 1000) + ' 公里';
-  }
-  return new Intl.NumberFormat('zh-Hans', { maximumFractionDigits: meters < 10 ? 1 : 0 }).format(meters) + ' 米';
+function setDistance(element, meters) {
+  const kilometers = meters >= 1000;
+  const value = kilometers ? meters / 1000 : meters;
+  const options = { maximumFractionDigits: kilometers || meters < 10 ? 1 : 0 };
+  setText(element,
+    value.toLocaleString('zh-Hans', options) + (kilometers ? ' 公里' : ' 米'),
+    value.toLocaleString('en', options) + (kilometers ? ' km' : ' m'));
 }
 
 function renderPositions() {
@@ -74,7 +77,7 @@ function renderPositions() {
   const step = 10 ** Math.floor(Math.log10(suggestedScale));
   const scaleMeters = ([5, 2, 1].find((multiple) => multiple * step <= suggestedScale) ?? 1) * step;
   scale.style.setProperty('--scale-width', scaleMeters * pixelsPerMeter + 'px');
-  scale.textContent = formatDistance(scaleMeters);
+  setDistance(scale, scaleMeters);
 }
 
 function render() {
@@ -85,16 +88,19 @@ function render() {
 
   if (comparison) {
     const { fields, points } = comparison;
-    mapLabels.mode.textContent = '实测坐标对照 · 录入数据';
+    setText(mapLabels.mode, '实测坐标对照 · 录入数据', 'Measured coordinates');
     mapLabels.address.textContent = fields.address;
     mapLabels.address.title = fields.address;
     mapLabels.baselineSymbol.textContent = 'G';
-    mapLabels.googleLabel.textContent = 'Google Maps 终点';
-    mapLabels.google.textContent = formatDistance(distanceBetween(points.reference, points.google));
-    mapLabels.alamat.textContent = formatDistance(distanceBetween(points.reference, points.alamat));
-    mapLabels.referenceLabel.textContent = '现场核定交收点';
-    mapLabels.reference.textContent = '参照';
-    note.textContent = '距离为到参照点的直线距离。' + (fields.source?.trim() ? ' 核定来源 ' + fields.source.trim() : '');
+    setText(mapLabels.googleLabel, 'Google Maps 终点', 'Google Maps endpoint');
+    setDistance(mapLabels.google, distanceBetween(points.reference, points.google));
+    setDistance(mapLabels.alamat, distanceBetween(points.reference, points.alamat));
+    setText(mapLabels.referenceLabel, '现场核定交收点', 'Verified handoff point');
+    setText(mapLabels.reference, '参照', 'Reference');
+    const source = fields.source?.trim();
+    setText(note,
+      '距离为到参照点的直线距离。' + (source ? ' 核定来源 ' + source : ''),
+      'Distances are measured in a straight line to the reference point.' + (source ? ' Verified by ' + source : ''));
     renderPositions();
     return;
   }
@@ -102,19 +108,25 @@ function render() {
   const candidate = sampleResult?.candidates.find(({ id }) => id === sampleResult.candidateId);
   samplePin.hidden = !candidate;
   samplePin.style.left = candidate?.id === 'west' ? '39%' : '61%';
-  mapLabels.mode.textContent = '路线示意';
+  setText(mapLabels.mode, '路线示意', 'Example route');
   mapLabels.address.textContent = '28, Jalan Murni 3';
   mapLabels.address.removeAttribute('title');
   mapLabels.baselineSymbol.textContent = 'B';
-  mapLabels.googleLabel.textContent = '导航终点示例';
-  mapLabels.google.textContent = '26 号前';
-  mapLabels.alamat.textContent = candidate ? candidate.number + ' 号候选' : '待运行';
-  mapLabels.referenceLabel.textContent = '示例交收点';
-  mapLabels.reference.textContent = '28 号门口';
-  run.firstChild.textContent = candidate ? '查看读号依据 ' : '运行 Alamat ';
-  note.textContent = candidate
-    ? '已现场读号。导航终点是示意数据，Google Maps 尚待实测。'
-    : 'Google Maps 尚待实测。示例用预设导航点演示差别。';
+  setText(mapLabels.googleLabel, '导航终点示例', 'Example endpoint');
+  setText(mapLabels.google, '26 号前', 'Outside No. 26');
+  setText(mapLabels.referenceLabel, '示例交收点', 'Example handoff');
+  setText(mapLabels.reference, '28 号门口', 'Gate of No. 28');
+  if (candidate) {
+    setText(mapLabels.alamat, candidate.number + ' 号候选', 'Candidate No. ' + candidate.number);
+    setText(run.firstChild, '查看读号依据 ', 'View photo evidence ');
+    setText(note, '已现场读号。导航终点是示意数据，Google Maps 尚待实测。',
+      'House number read from the photo. The endpoint is illustrative. Google Maps still needs a field check.');
+  } else {
+    setText(mapLabels.alamat, '待运行', 'Ready to run');
+    setText(run.firstChild, '运行 Alamat ', 'Run Alamat ');
+    setText(note, 'Google Maps 尚待实测。示例用预设导航点演示差别。',
+      'Google Maps still needs a field check. This example uses a preset endpoint.');
+  }
 }
 
 function updateRouteLink() {
@@ -128,7 +140,7 @@ function updateRouteLink() {
 }
 
 document.querySelector('#accuracy-edit').addEventListener('click', () => {
-  formError.textContent = '';
+  setText(formError, '');
   dialog.showModal();
 });
 
@@ -139,7 +151,8 @@ form.addEventListener('submit', (event) => {
   const fields = Object.fromEntries(new FormData(form));
   const measurement = readMeasurement(fields);
   if (!measurement) {
-    formError.textContent = '请补齐地址，并按「纬度, 经度」填写三组有效坐标。';
+    setText(formError, '请补齐地址，并按「纬度, 经度」填写三组有效坐标。',
+      'Enter the address and all three coordinate pairs in latitude, longitude order.');
     return;
   }
   try {
@@ -166,20 +179,21 @@ run.addEventListener('click', async () => {
   const openingEvidence = Boolean(sampleResult?.evidenceId);
   const currentSlide = window.location.hash;
   run.disabled = true;
-  note.textContent = '正在用样例照片现场读号…';
+  setText(note, '正在用样例照片现场读号…', 'Reading house numbers from the sample photos…');
   try {
     const result = await investigateAddress('28', 'full');
     sampleResult = result.evidenceId ? result : null;
     render();
     if (!result.evidenceId) {
-      if (!comparison) note.textContent = '照片证据不足，本次未生成 Alamat 建议点。';
+      if (!comparison) setText(note, '照片证据不足，本次未生成 Alamat 建议点。',
+        'The photos don’t give Alamat enough evidence to suggest a handoff point.');
       return;
     }
     if (openingEvidence && !comparison && window.location.hash === currentSlide) {
       window.dispatchEvent(new CustomEvent('alamat:opening-evidence', { detail: result }));
     }
   } catch {
-    if (!comparison) note.textContent = '读号服务暂时无法连接，可重新运行。';
+    if (!comparison) setText(note, '读号服务暂时无法连接，可重新运行。', 'Couldn’t connect to the photo check. Try again.');
   } finally {
     run.disabled = false;
   }

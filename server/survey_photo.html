@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>选区取景照片 · alamat</title>
+  <title data-zh="选区取景照片 · alamat">Survey photo · Alamat</title>
   <style>
     :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17342c; background: #f5f5ef; }
     * { box-sizing: border-box; }
@@ -66,22 +66,25 @@
     [hidden] { display: none !important; }
     @media (max-width: 600px) { fieldset { grid-template-columns: 1fr; } .review { padding: 16px; } }
   </style>
+  <script type="module" src="/alamat/review-language.js"></script>
+  <link rel="stylesheet" href="/alamat/review-language.css">
   <script type="module" src="/alamat/survey-photo.js"></script>
 </head>
 <body>
+  <div data-language-switch></div>
   <main>
-    <header><h1>选区取景照片</h1><span id="photo-label"></span><a id="batch-link" hidden>查看同批照片</a><a href="#camera-panel">调整角度 ↓</a><a href="#photo-review">填写反馈 ↓</a></header>
-    <p id="status" role="status">正在读取调查时的取景照片…</p>
+    <header><h1 data-zh="选区取景照片">Survey photo</h1><span id="photo-label"></span><a id="batch-link" hidden data-zh="查看同批照片">View photos in this batch</a><a href="#camera-panel" data-zh="调整角度 ↓">Adjust angle ↓</a><a href="#photo-review" data-zh="填写反馈 ↓">Give feedback ↓</a></header>
+    <p id="status" role="status" data-zh="正在读取调查时的取景照片…">Loading the survey photo…</p>
     <figure hidden id="photo-figure">
       <div class="photo-stage" id="photo-stage">
-        <img id="photo-image" alt="街景门面照片" draggable="false">
-        <span class="drag-hint" id="drag-hint">拖动转镜头 · 左右箭头沿街走一步 · 滚轮缩放</span>
-        <button class="step-button left" id="step-left" type="button" aria-label="沿街向左移动一步">←<span>走一步</span></button>
-        <button class="step-button right" id="step-right" type="button" aria-label="沿街向右移动一步">→<span>走一步</span></button>
-        <div class="photo-tools" aria-label="照片取景工具">
-          <button id="zoom-out" type="button" aria-label="缩小视角">－</button>
-          <button id="zoom-in" type="button" aria-label="放大视角">＋</button>
-          <button id="retake-photo" class="primary" type="button">重拍并识别</button>
+        <img id="photo-image" data-zh-alt="街景门面照片" alt="Street View photo of the frontage" draggable="false">
+        <span class="drag-hint" id="drag-hint" data-zh="拖动转镜头 · 左右箭头沿街走一步 · 滚轮缩放">Drag to turn · use the side arrows to move along the street · scroll to zoom</span>
+        <button class="step-button left" id="step-left" type="button" data-zh-aria-label="沿街向左移动一步" aria-label="Move one step left along the street">←<span data-zh="走一步">Move</span></button>
+        <button class="step-button right" id="step-right" type="button" data-zh-aria-label="沿街向右移动一步" aria-label="Move one step right along the street">→<span data-zh="走一步">Move</span></button>
+        <div class="photo-tools" data-zh-aria-label="照片取景工具" aria-label="Camera controls">
+          <button id="zoom-out" type="button" data-zh-aria-label="缩小视角" aria-label="Zoom out">－</button>
+          <button id="zoom-in" type="button" data-zh-aria-label="放大视角" aria-label="Zoom in">＋</button>
+          <button id="retake-photo" class="primary" type="button" data-zh="重拍并识别">Retake and read</button>
         </div>
       </div>
       <figcaption id="photo-caption"></figcaption>
@@ -90,52 +93,52 @@
       <a id="retake-link" hidden></a>
     </figure>
     <section class="camera" id="camera-panel" hidden>
-      <h2>调整这张照片的角度</h2>
-      <p>拖动照片可转动镜头，左右箭头可沿街移动到下一张真实街景。新机位先显示广角，再按需要缩放并「重拍并识别」。</p>
+      <h2 data-zh="调整这张照片的角度">Adjust the camera angle</h2>
+      <p data-zh="拖动照片可转动镜头，左右箭头可沿街移动到下一张真实街景。新机位先显示广角，再按需要缩放并「重拍并识别」。">Drag the photo to turn the camera. Use the side arrows to move to the next Street View position. Start with the wide view, adjust the zoom, then select “Retake and read”.</p>
       <div class="camera-grid">
-        <label>左右转动 <output id="heading-value"></output>
+        <label><span data-zh="左右转动">Heading</span> <output id="heading-value"></output>
           <input id="heading-offset" type="range" min="-60" max="60" step="0.5" value="0">
         </label>
-        <label>上下俯仰 <output id="pitch-value"></output>
+        <label><span data-zh="上下俯仰">Pitch</span> <output id="pitch-value"></output>
           <input id="pitch-offset" type="range" min="-25" max="25" step="0.5" value="0">
         </label>
-        <label>视角／缩放 <output id="fov-value"></output>
+        <label><span data-zh="视角／缩放">Field of view / zoom</span> <output id="fov-value"></output>
           <input id="fov-control" type="range" min="8" max="90" step="1" value="40">
         </label>
       </div>
       <div class="actions">
-        <button id="preview-angle" type="button">预览这个角度</button>
-        <button id="restore-angle" type="button">看原图并重置</button>
-        <button id="save-angle" class="primary" type="button" disabled>保存推荐角度</button>
+        <button id="preview-angle" type="button" data-zh="预览这个角度">Preview this angle</button>
+        <button id="restore-angle" type="button" data-zh="看原图并重置">Show original and reset</button>
+        <button id="save-angle" class="primary" type="button" disabled data-zh="保存推荐角度">Save recommended angle</button>
         <span id="angle-status" role="status"></span>
       </div>
       <p id="saved-angle" hidden></p>
     </section>
-    <div id="photo-details" class="details" aria-label="取景参数"></div>
-    <p class="url">照片 URL：<code id="photo-url"></code></p>
+    <div id="photo-details" class="details" data-zh-aria-label="取景参数" aria-label="Camera settings"></div>
+    <p class="url"><span data-zh="照片 URL：">Photo URL:</span><code id="photo-url"></code></p>
     <section class="review" id="photo-review" hidden>
-      <h2>原照片的门牌反馈</h2>
-      <p>请根据原照片判断门牌读数，也可以在备注里告诉我希望怎样调整取景范围。</p>
+      <h2 data-zh="原照片的门牌反馈">House-number feedback on the original photo</h2>
+      <p data-zh="请根据原照片判断门牌读数，也可以在备注里告诉我希望怎样调整取景范围。">Review the house number in the original photo. Use the notes to suggest a change to the framing.</p>
       <p id="review-image-note" hidden></p>
       <form id="feedback-form">
         <fieldset>
-          <legend>你的判断</legend>
-          <label class="choice"><input type="radio" name="action" value="correct">门牌号正确</label>
-          <label class="choice"><input type="radio" name="action" value="unreadable">这一张看不到门牌</label>
-          <label class="choice"><input type="radio" name="action" value="missed">看得到，系统漏读或读错</label>
-          <label class="choice"><input type="radio" name="action" value="streetview_missing">街景没拍到入口 · 只能推测</label>
-          <label class="choice"><input type="radio" name="action" value="other">其他取景问题</label>
+          <legend data-zh="你的判断">Your finding</legend>
+          <label class="choice"><input type="radio" name="action" value="correct"><span data-zh="门牌号正确">The house number is correct</span></label>
+          <label class="choice"><input type="radio" name="action" value="unreadable"><span data-zh="这一张看不到门牌">No house number is visible</span></label>
+          <label class="choice"><input type="radio" name="action" value="missed"><span data-zh="看得到，系统漏读或读错">The number is visible but was missed or misread</span></label>
+          <label class="choice"><input type="radio" name="action" value="streetview_missing"><span data-zh="街景没拍到入口 · 只能推测">Entrance missing from Street View · inference only</span></label>
+          <label class="choice"><input type="radio" name="action" value="other"><span data-zh="其他取景问题">Other framing issue</span></label>
         </fieldset>
-        <p id="inference-note" hidden>保存后会在调查数据库标记为「街景未拍到，只能推测」，不会把门牌当作实拍确认。</p>
-        <label class="entry" id="correction-entry" hidden>你看到的门牌号
-          <input type="text" name="literal" maxlength="32" placeholder="例如 52 或 60/2" autocomplete="off">
+        <p id="inference-note" hidden data-zh="保存后会在调查数据库标记为「街景未拍到，只能推测」，不会把门牌当作实拍确认。">Saving marks the entrance as missing from Street View. Its number can be inferred, but remains unverified by photography.</p>
+        <label class="entry" id="correction-entry" hidden><span data-zh="你看到的门牌号">House number you can see</span>
+          <input type="text" name="literal" maxlength="32" data-zh-placeholder="例如 52 或 60/2" placeholder="For example, 52 or 60/2" autocomplete="off">
         </label>
-        <label class="entry">备注：希望怎样调整拍摄？
-          <textarea name="note" maxlength="1000" placeholder="例如镜头向左 15°、离门更近、把整排大门拍进去"></textarea>
+        <label class="entry"><span data-zh="备注：希望怎样调整拍摄？">Notes on the framing</span>
+          <textarea name="note" maxlength="1000" data-zh-placeholder="例如镜头向左 15°、离门更近、把整排大门拍进去" placeholder="For example, turn left 15°, move closer, or include the full row of gates"></textarea>
         </label>
         <div class="actions">
-          <button class="primary" type="submit">✓ 保存反馈</button>
-          <button id="feedback-reset" type="button" hidden>撤回为待复查</button>
+          <button class="primary" type="submit" data-zh="✓ 保存反馈">✓ Save feedback</button>
+          <button id="feedback-reset" type="button" hidden data-zh="撤回为待复查">Withdraw feedback</button>
           <span id="feedback-status" role="status"></span>
         </div>
       </form>

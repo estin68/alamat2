@@ -59,6 +59,10 @@ CLAIM_ASSETS = {
     "/": ("alamat-home.html", "text/html"),
     "/merchants": ("alamat-merchants.html", "text/html"),
     "/alamat/beta.css": ("alamat-beta.css", "text/css"),
+    "/alamat/app-language.js": ("app-language.js", "text/javascript"),
+    "/alamat/review-language.js": ("review-language.js", "text/javascript"),
+    "/alamat/review-language.css": ("review-language.css", "text/css"),
+    "/alamat/survey-messages.js": ("survey-messages.js", "text/javascript"),
     "/alamat/beta.js": ("alamat-beta.js", "text/javascript"),
     "/alamat/entrance-preview.js": ("alamat-entrance-preview.js", "text/javascript"),
     "/alamat/entrance-review.js": ("alamat-entrance-review.js", "text/javascript"),
@@ -389,7 +393,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == house_survey_http.API or path.startswith((house_survey_http.API + "/", "/survey-evidence/")):
             try:
                 if path.startswith("/survey-evidence/"):
-                    self.serve_asset(*house_survey_http.media(path))
+                    self.serve_asset(*house_survey_http.media(path, query))
                 else:
                     self.respond(200, house_survey_http.get(path, query))
             except SurveyError as error:

@@ -21,6 +21,7 @@ const ocrPython = process.env.ALAMAT_DEMO_PYTHON ||
 const demoOrder = {
   id: 'B1042',
   name: 'Alamat 测试收件人',
+  nameEn: 'Alamat test recipient',
   phone: '+60 00-000 0000',
 };
 
@@ -32,6 +33,9 @@ const assets = new Map([
   ['/delivery-page.js', ['delivery-page.js', 'text/javascript']],
   ['/delivery-voice.js', ['delivery-voice.js', 'text/javascript']],
   ['/pitch.js', ['pitch.js', 'text/javascript']],
+  ['/language.js', ['language.js', 'text/javascript']],
+  ['/server/app-language.js', ['../server/app-language.js', 'text/javascript']],
+  ['/chinese-copy.js', ['chinese-copy.js', 'text/javascript']],
   ['/accuracy-map.js', ['accuracy-map.js', 'text/javascript']],
   ['/src/lineGeometry.js', ['../src/lineGeometry.js', 'text/javascript']],
   ['/pitch.css', ['pitch.css', 'text/css']],
@@ -118,15 +122,19 @@ async function handleShare(response, pathname, body) {
   }
 
   // Keep the bearer token in the URL fragment, out of request paths and access logs.
-  const claimUrl = `${origin}/delivery#${grant.token}`;
+  const claimLink = new URL('/delivery', origin);
+  if (['zh-Hans', 'en'].includes(body.lang)) claimLink.searchParams.set('lang', body.lang);
+  claimLink.hash = grant.token;
+  const claimUrl = claimLink.href;
   try {
-    const { stdout } = await run('qrencode', ['-t', 'PNG', '-s', '6', '-m', '4', '-o', '-', claimUrl], {
+    // SVG keeps the QR in memory and survives text-mode stdout on Windows.
+    const { stdout } = await run('qrencode', ['-t', 'SVG', '-s', '6', '-m', '4', '-o', '-', claimUrl], {
       encoding: 'buffer', timeout: 3000, maxBuffer: 131072,
     });
     send(response, 201, {
       ...grant,
       claimUrl,
-      qrImage: 'data:image/png;base64,' + stdout.toString('base64'),
+      qrImage: 'data:image/svg+xml;base64,' + stdout.toString('base64'),
     });
   } catch {
     shares.claim(grant.token);

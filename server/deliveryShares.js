@@ -37,9 +37,11 @@ export function createDeliveryShares({ filename = ':memory:', now = Date.now } =
       }
 
       const payload = { orderId: order.id, handoff: order.handoff };
+      if (order.handoffEn) payload.handoffEn = order.handoffEn;
       for (const field of fields) {
         if (typeof order[field] === 'string' && order[field]) payload[field] = order[field];
       }
+      if (payload.name && order.nameEn) payload.nameEn = order.nameEn;
 
       const createdAt = now();
       const expiresAt = createdAt + ttlMs;
