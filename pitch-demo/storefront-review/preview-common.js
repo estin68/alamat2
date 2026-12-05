@@ -55,3 +55,15 @@ function addressText(a){
 }
 function at(file,params){const url=new URL(file,location.href);url.search="";url.hash=new URLSearchParams(params).toString();return url.href}
 function setFocus(){const h=document.querySelector("#flow:not([hidden]) h1, #screen h1, #catalogue:not([hidden]) h1");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}window.scrollTo(0,0)}
+
+document.querySelector(".pitch-back-link")?.addEventListener("click", event => {
+ if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+ const frame = window.frameElement;
+ const walkthrough = frame?.closest("details.pitch-delivery-walkthrough");
+ if (!walkthrough) return;
+ event.preventDefault();
+ walkthrough.open = false;
+ walkthrough.querySelector("summary")?.focus();
+ // Reopen the walkthrough at its launcher on the next visit.
+ frame.replaceWith(frame.cloneNode());
+});

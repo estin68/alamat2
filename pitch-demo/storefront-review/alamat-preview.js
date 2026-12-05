@@ -59,11 +59,35 @@ function verification(){
    '<p class="help wide">Planning preview · use <strong>123456</strong>.</p><div role="alert" id="error" class="error wide"></div><button class="primary wide">'+(creating?'Create account':'Sign in')+'</button></form>'+button("Back","back-identity","textbutton"));
 }
 function addresses(msg=""){
- const person=active();if(!person){entry();return}
- const list=savedAddresses(person).map((a,i)=>'<button type="button" class="choice" data-action="select" data-value="'+i+'"><span class="address"><b>'+escapeText(a.label)+'</b><small>'+escapeText(addressText(a))+'</small></span><b aria-hidden="true">›</b></button>').join("");
- screen("Choose a delivery address",'<p>For your order at <strong>'+source.name+'</strong>.</p>'+(msg?'<div class="state" role="status">'+escapeText(msg)+'</div>':'')+
-   (list||'<p>Your address book is empty. Add your first delivery address below.</p>')+
-   button("Add a new address","new",list?"secondary full":"primary")+button("Use an Alamat Code","lookup","textbutton"));
+ const person=active();
+ if(!person){entry();return}
+ const saved=savedAddresses(person);
+ if(!saved.includes(selected))selected=null;
+
+ const list=saved.map((address,index)=>`
+   <label class="choice saved-address-choice">
+     <input type="radio" name="delivery-address" value="${index}"${address===selected ? " checked" : ""}>
+     <span class="address"><b>${escapeText(address.label)}</b><small>${escapeText(addressText(address))}</small></span>
+   </label>`).join("");
+
+ screen("Delivery address and sharing", `<p>For your order at <strong>${source.name}</strong>.</p>
+   ${msg ? `<div class="state" role="status">${escapeText(msg)}</div>` : ""}
+   <div class="delivery-settings">
+     <div>
+       <fieldset class="saved-addresses">
+         <legend>Choose a delivery address</legend>
+         ${list || '<p class="help">Your address book is empty.</p>'}
+       </fieldset>
+       ${button("Add a new address","new",list ? "secondary full" : "primary")}
+       ${button("Use an Alamat Code","lookup","textbutton")}
+     </div>
+     <section class="delivery-sharing" aria-labelledby="delivery-sharing-title">
+       <h2 id="delivery-sharing-title">Share for this order?</h2>
+       <div id="rider-sharing-options"></div>
+       ${button("Approve and return to "+source.name,"approve")}
+     </section>
+   </div>`);
+ renderSharingOptions();
 }
 function formAddress(){
  screen("Add a new address",'<p>Save this address in your Alamat account.</p><form id="address" class="form">'+
@@ -85,8 +109,13 @@ function isGateFixture(){
 function checkoutIsPending(){
  return source && state && state===read(sessionStorage,merchantSessionKey(shopId),{})?.pending;
 }
-function consent(){
- if(!selected||!active()){addresses();return}
+function renderSharingOptions(){
+ const options=root.querySelector("#rider-sharing-options");
+ root.querySelector('[data-action="approve"]').disabled=!selected;
+ if(!selected){
+   options.innerHTML='<p>Choose an address to see what you can share with the rider.</p>';
+   return;
+ }
  const waypoint = selectedWaypoint();
  const streetView = waypoint ? temiang.streetView : null;
  const gate=isGateFixture();
@@ -95,15 +124,13 @@ function consent(){
    ${streetView ? `<label class="scope"><input id="photo" type="checkbox" disabled><span><b>Share Street View photo</b><small>Include the Google Street View capture of house ${escapeText(streetView.houseNumber)}.</small></span></label>` : ""}` : gate ? `
    <label class="scope"><input id="entrance" type="checkbox" checked><span><b>Entrance and directions</b><small>Gate 28A and the approach from Lorong Laman Contoh.</small></span></label>` :
    '<p class="help">This address has no verified entrance or photo in the demo.</p>';
- screen("Share for this order?", `<p>Choose what the rider can see for your <strong>${source.name}</strong> delivery.</p>
-   <section class="private-card" aria-label="Your saved address">
+ options.innerHTML=`<section class="private-card" aria-label="Your saved address">
      <div class="private-card-head"><strong>Saved address</strong><button type="button" class="private-toggle" data-action="private" aria-expanded="false" aria-controls="private-address">Show personal details</button></div>
      <div id="private-address" class="address" hidden></div>
      <small>Your full address, phone number and Alamat Code stay private.</small>
    </section>
    <fieldset class="rider-permissions"><legend>Share with the rider</legend>${choices}</fieldset>
-   <div class="rider-summary" role="status"><strong>Rider preview</strong><p id="rider-summary-text"></p></div>` +
-   button("Approve and return to "+source.name,"approve")+button("Choose another address","addresses","textbutton"));
+   <div class="rider-summary" role="status"><strong>Rider preview</strong><p id="rider-summary-text"></p></div>`;
  updateRiderSummary();
 }
 function togglePrivateDetails(control){
@@ -137,7 +164,13 @@ function updateRiderSummary(){
  document.querySelector("#rider-summary-text").textContent=summary;
 }
 document.addEventListener("change",event=>{
- if(event.target.closest(".rider-permissions"))updateRiderSummary();
+ if(event.target.matches('input[name="delivery-address"]')){
+   const person=active();
+   selected=person ? savedAddresses(person)[Number(event.target.value)] : null;
+   renderSharingOptions();
+ }else if(event.target.closest(".rider-permissions")){
+   updateRiderSummary();
+ }
 });
 function approve(){
  if(!selected||!active()||!checkoutIsPending())return;
@@ -148,6 +181,7 @@ function approve(){
  const streetView = waypoint && document.querySelector("#photo")?.checked ? temiang.streetView : null;
  const approval={
    ref, gateFixture, photoAllowed: Boolean(streetView),
+   alamatCodeLinked: typeof selected.code === "string" && Boolean(selected.code.trim()),
    ...(waypoint ? { waypoint } : {}),
    ...(streetView ? { streetView } : {})
  };
@@ -160,15 +194,9 @@ document.addEventListener("click",e=>{
   case "signin":accountForm(false);break;
   case "register":accountForm(true);break;
   case "back-identity":accountForm(creating);break;
-  case "switch":activeEmail=null;localStorage.removeItem(sessionKey);entry();break;
+  case "switch":selected=null;activeEmail=null;localStorage.removeItem(sessionKey);entry();break;
   case "addresses":addresses();break;
   case "new":formAddress();break;
-  case "select": {
-   const person = active();
-   selected = person ? savedAddresses(person)[Number(b.dataset.value)] : null;
-   consent();
-   break;
-  }
   case "lookup":lookup();break;
   case "private":togglePrivateDetails(b);break;
   case "approve":approve();break;
@@ -192,12 +220,16 @@ document.addEventListener("submit",e=>{
  if(!active()){entry();return}
  if(form.id==="address"){
    if(!values.label||!values.street||!values.city){error("Enter an address label, street and city.");return}
-   values.code="ALM-"+uid().slice(0,8).toUpperCase();active().addresses.unshift(values);writeProfiles();addresses("Address saved to your Alamat account.");return;
+   values.code="ALM-"+uid().slice(0,8).toUpperCase();
+   active().addresses.unshift(values);
+   selected=values;
+   writeProfiles();addresses("Address saved to your Alamat account.");return;
  }
  if(form.id==="code-search"){
-   selected=savedAddresses(active()).find(a=>a.code.toUpperCase()===values.code.toUpperCase());
-   if(!selected){error("That code is unavailable in this address book.");return}
-   consent();
+   const address=savedAddresses(active()).find(a=>a.code.toUpperCase()===values.code.toUpperCase());
+   if(!address){error("That code is unavailable in this address book.");return}
+   selected=address;
+   addresses();
  }
 });
 if(query.has("view")||!checkoutIsPending()){

@@ -7,16 +7,17 @@ import { ImagesIcon } from '@phosphor-icons/react/dist/csr/Images';
 import HouseSurveyMap from './HouseSurveyMap.jsx';
 import SurveyPhotoPreview, { GatePosts, SurveyPhotoViewer } from './SurveyPhotoViewer.jsx';
 import { addressDemoMapFeatures, prepareAddressSurveyDemo } from './surveyAddressDemo.js';
+import { outcomeLabels } from './surveyHouseOutcomes.js';
 
 const empty = [];
 
-function ReplayPhoto({ photo, onOpen, verified }) {
+function ReplayPhoto({ photo, onOpen }) {
   const box = photo.box;
   const marker = box?.length === 4 && box.every(Number.isFinite) ? {
     left: box[0] / 10 + '%', top: box[1] / 10 + '%',
     width: (box[2] - box[0]) / 10 + '%', height: (box[3] - box[1]) / 10 + '%',
   } : null;
-  return <figure className="address-demo-photo" data-verified={verified}>
+  return <figure className="address-demo-photo">
     <SurveyPhotoPreview src={photo.src} label={'Enlarge ' + photo.title} onOpen={onOpen}>
       <GatePosts posts={photo.posts} />
       {marker && <span className="plate-mark" aria-label="House number location" style={marker} />}
@@ -31,7 +32,7 @@ export default function AddressSurveyDemo({ example, request, mapKey, onClose })
   const [reload, setReload] = useState(0);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [preview, setPreview] = useState(null);
+  const [viewer, setViewer] = useState(null);
   const [mapReady, setMapReady] = useState(false);
   const [showEvidence, setShowEvidence] = useState(false);
   const timeline = useRef(null);
@@ -43,21 +44,20 @@ export default function AddressSurveyDemo({ example, request, mapKey, onClose })
   const previousStage = demo?.frames.slice(0, index).findLast(entry => entry.stage !== frame?.stage);
   const nextStage = demo?.frames.slice(index + 1).find(entry => entry.stage !== frame?.stage);
   const complete = frame?.stage === 'complete';
-  const showRowNumbers = frame?.showRowNumbers;
+  const showRowNumbers = showEvidence || frame?.showRowNumbers;
   const remaining = Boolean(next);
   const revealArea = frame && frame.stage !== 'locate';
-  const features = useMemo(() => demo && frame ? addressDemoMapFeatures(demo, frame) : empty, [demo, frame]);
-  const resultPoint = demo?.target.gateBoundary?.mapPoint || demo?.target.anchor;
-  const focus = useMemo(() => complete && !showRowNumbers && resultPoint ? { point: resultPoint } : null,
-    [complete, showRowNumbers, resultPoint]);
-  const photoIndex = preview ? demo?.photos.findIndex(photo => photo.src === preview) ?? -1 : -1;
+  const features = useMemo(() => demo && frame ? addressDemoMapFeatures(demo, frame, showEvidence) : empty, [demo, frame, showEvidence]);
+  const photoIndex = viewer?.photos.findIndex(photo => photo.src === viewer.src) ?? -1;
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    request('/' + example.runId, undefined, signal).then(run => {
+    const loadRun = id => request('/' + id, undefined, signal);
+    const followUp = example.followUpRunId ? loadRun(example.followUpRunId).catch(() => null) : null;
+    Promise.all([loadRun(example.runId), followUp]).then(([run, followUpRun]) => {
       if (signal.aborted) return;
-      const archive = prepareAddressSurveyDemo(example, run);
+      const archive = prepareAddressSurveyDemo(example, run, followUpRun);
       for (const photo of archive.photos) {
         const image = new Image();
         image.src = photo.src;
@@ -70,10 +70,10 @@ export default function AddressSurveyDemo({ example, request, mapKey, onClose })
   }, [example, reload, request]);
 
   useEffect(() => {
-    if (!playing || preview || !frame?.delay || !remaining) return undefined;
+    if (!playing || viewer || !frame?.delay || !remaining) return undefined;
     const timer = setTimeout(() => setIndex(current => current === index ? index + 1 : current), frame.delay);
     return () => clearTimeout(timer);
-  }, [index, frame, playing, preview, remaining]);
+  }, [index, frame, playing, viewer, remaining]);
 
   useEffect(() => {
     if (showEvidence) evidenceHeading.current?.focus({ preventScroll: true });
@@ -85,9 +85,9 @@ export default function AddressSurveyDemo({ example, request, mapKey, onClose })
     if (fromArchive) timeline.current?.scrollIntoView({ block: 'start' });
   }
 
-  function openPhoto(source) {
+  function openPhoto(src, photos = demo.photos) {
     setPlaying(false);
-    setPreview(source);
+    setViewer({ src, photos });
   }
 
   function returnToReplay() {
@@ -95,53 +95,76 @@ export default function AddressSurveyDemo({ example, request, mapKey, onClose })
     requestAnimationFrame(() => evidenceButton.current?.focus({ preventScroll: true }));
   }
 
-  const mapScope = demo ? 'address-replay:' + demo.run.id + ':' + (showRowNumbers ? 'row' : complete ? 'result' : 'area') : null;
-  const evidenceTitle = `Evidence for No. ${example.plate}`;
-  return <main className="workspace survey-workbench address-demo-workspace">
-    <section className="map-card address-demo-map" aria-label="Demo survey map">
+  const mapScope = demo ? 'address-replay:' + demo.block.runId + ':' + (showEvidence ? 'block' : showRowNumbers ? 'row' : 'area') : null;
+  const counts = demo?.block.counts;
+  const blockSummary = showEvidence && [
+    `${counts.all} ${counts.all === 1 ? 'home' : 'homes'} surveyed`,
+    counts.confirmed > 0 && `${counts.confirmed} verified`,
+    counts.predicted > 0 && `${counts.predicted} estimated`,
+    counts.partial > 0 && `${counts.partial} partial`,
+    counts.unresolved + counts.pending > 0 && `${counts.unresolved + counts.pending} without a number`,
+  ].filter(Boolean).join(' · ');
+  return <main className="workspace survey-workbench address-demo-workspace" data-evidence={showEvidence}>
+    <section className="map-card address-demo-map" aria-label={showEvidence ? 'Survey block map' : 'Demo survey map'}>
       <div className="map-toolbar">
-        <strong>{example.street}</strong>
-        <button type="button" onClick={onClose}>Exit replay</button>
+        {showEvidence ? <div className="block-evidence-title">
+          <h1 ref={evidenceHeading} tabIndex={-1}>Block evidence</h1>
+          <p>{example.street}</p>
+        </div> : <strong>{example.street}</strong>}
+        <button type="button" onClick={showEvidence ? returnToReplay : onClose}>{showEvidence ? 'Back to replay' : 'Exit replay'}</button>
       </div>
-      <HouseSurveyMap mapKey={mapKey} basemap={showRowNumbers ? 'roadmap' : 'hybrid'} onReady={setMapReady}
-        activeArea={revealArea ? demo.run.selection : null} fitArea={demo?.run.selection}
-        fitPadding={showRowNumbers ? 32 : undefined} fitId={mapScope} focus={focus}
+      <HouseSurveyMap mapKey={mapKey} basemap={showRowNumbers && !showEvidence ? 'roadmap' : 'hybrid'} onReady={setMapReady}
+        activeArea={revealArea ? demo.block.selection : null} fitArea={demo?.block.selection}
+        fitPadding={showEvidence ? 16 : showRowNumbers ? 32 : undefined} fitId={mapScope}
         features={features} vertices={empty} onSelect={id => {
-          if (complete && id === demo.target.id) openPhoto(frame.photos.at(-1).src);
+          if (!complete) return;
+          if (!showEvidence && id === demo.target.id) {
+            openPhoto(frame.photos.at(-1).src);
+            return;
+          }
+          const photo = demo.block.photos.find(item => item.houseId === id);
+          if (photo) openPhoto(photo.src, demo.block.photos);
         }}>
-        {frame && <div className="draw-controls frame-guide">
+        {!showEvidence && frame && <div className="draw-controls frame-guide">
           <p className="draw-hint">{complete ? 'Located No. ' + example.plate : frame.title}</p>
         </div>}
       </HouseSurveyMap>
       <div className="map-footer">
         {showRowNumbers ? <>
           <span className="map-plate-key"><i aria-hidden="true" />Verified number</span>
-          <span className="map-plate-key"><b aria-hidden="true">≈</b>Estimated number</span>
-        </> : <span>{complete ? 'The green label marks the verified house number.' : 'The green line marks the survey area. Yellow outlines come from the saved survey.'}</span>}
-        {demo && !mapReady && <a href={'/survey-evidence/' + demo.run.id + '/plan.png'} target="_blank" rel="noreferrer">Open the saved survey map ↗</a>}
+          {(counts.predicted > 0 || (frame.stage === 'estimate' && demo.estimate)) && <span className="map-plate-key"><b aria-hidden="true">≈</b>Estimated number</span>}
+          {counts.partial > 0 && <span className="map-plate-key partial"><b aria-hidden="true">…</b>Partial number</span>}
+        </> : <span>The green line marks the survey area. Yellow outlines come from the saved survey.</span>}
+        {demo && !mapReady && <a href={'/survey-evidence/' + demo.block.runId + '/plan.png'} target="_blank" rel="noreferrer">Open the saved survey map ↗</a>}
       </div>
     </section>
 
-    {showEvidence && <aside className="survey-panel address-demo-panel" aria-label={evidenceTitle}>
-      <div className="panel-heading">
-        <h1 ref={evidenceHeading} tabIndex={-1}>{evidenceTitle}</h1>
-        <button type="button" className="subtle" onClick={returnToReplay}>Back to replay</button>
-      </div>
-      <p className="address-demo-query">{example.address}</p>
-      <section className="address-demo-evidence" aria-label="Photos from this search">
-        <h2>{demo.photos.length} photos <small>In capture order</small></h2>
-        <div className="address-demo-photos two">
-          {demo.photos.map(photo => <ReplayPhoto key={photo.src} photo={photo} verified={frame.photos.includes(photo)} onOpen={openPhoto} />)}
+    {showEvidence && <section className="survey-panel block-evidence" aria-labelledby="block-photo-heading">
+      <div className="block-evidence-header">
+        <div>
+          <h2 id="block-photo-heading">House-number photos</h2>
+          <p>{blockSummary}</p>
         </div>
-      </section>
-      <a className="address-demo-source" href={demo.target.evidenceUrl} target="_blank" rel="noreferrer">Open the original survey record ↗</a>
-    </aside>}
+        <div className="block-evidence-links">
+          <button type="button" className="subtle" onClick={() => openPhoto(demo.photos[0].src)}>No. {example.plate} search photos</button>
+          {demo.block.evidenceUrl && <a href={demo.block.evidenceUrl} target="_blank" rel="noreferrer">
+            {demo.block.runId === demo.run.id ? 'Open block report ↗' : 'Open follow-up survey report ↗'}
+          </a>}
+        </div>
+      </div>
+      <div className="block-evidence-grid">
+        {demo.block.photos.map(photo => <figure className="block-evidence-photo" key={photo.houseId} data-kind={photo.kind}>
+          <figcaption><strong>{photo.label}</strong><small>{outcomeLabels[photo.kind]} · Home {photo.order}</small></figcaption>
+          <SurveyPhotoPreview src={photo.src} label={`Enlarge ${photo.title}`} onOpen={src => openPhoto(src, demo.block.photos)} />
+        </figure>)}
+      </div>
+    </section>}
     <aside hidden={showEvidence} className="survey-panel address-demo-panel" aria-label="Survey results">
       <div className="panel-heading">
         <div><p className="address-demo-type">Demo replay</p><h1>AI survey progress</h1></div>
         {complete && <button type="button" className="primary address-demo-evidence-button" ref={evidenceButton}
           onClick={() => setShowEvidence(true)}>
-          <ImagesIcon size={18} aria-hidden="true" />View search evidence
+          <ImagesIcon size={18} aria-hidden="true" />View block evidence
         </button>}
       </div>
       <p className="address-demo-query">{example.address}</p>
@@ -175,9 +198,9 @@ export default function AddressSurveyDemo({ example, request, mapKey, onClose })
                 </div> : <><strong className="timeline-label">{playing ? 'In progress' : 'Paused'}</strong><h2>{frame.title}</h2></>}
                 <p>{frame.detail}</p>
                 {complete && demo.target.boundaryStatus === 'gate_only' && <p>The street gate is located. The corner home's roof boundary still needs review.</p>}
-                {frame.stage === 'outline' && <p className="timeline-count">Homes mapped · {frame.revealed} / {demo.run.houses.length}</p>}
+                {frame.stage === 'outline' && <p className="timeline-count">Homes mapped · {frame.revealed} / {counts.all}</p>}
               </div>
-              {frame.stage === 'outline' && <progress aria-label="Homes mapped" value={frame.revealed} max={demo.run.houses.length} />}
+              {frame.stage === 'outline' && <progress aria-label="Homes mapped" value={frame.revealed} max={counts.all} />}
               {frame.photos && <div className={'address-demo-photos' + (frame.photos.length > 1 ? ' two' : '')}>
                 {frame.photos.map(photo => <ReplayPhoto key={photo.src} photo={photo} onOpen={openPhoto} />)}
               </div>}
@@ -192,7 +215,7 @@ export default function AddressSurveyDemo({ example, request, mapKey, onClose })
         {complete && <details className="address-demo-archive">
           <summary>Full walkthrough · {demo.originalCount} original photos</summary>
           <ol className="address-demo-history">
-            {demo.frames.map((entry, position) => (entry.stage !== 'outline' || entry.revealed === demo.run.houses.length) && entry.summary &&
+            {demo.frames.map((entry, position) => (entry.stage !== 'outline' || entry.revealed === counts.all) && entry.summary &&
               <li key={position}><button type="button" onClick={() => jump(position, true)}>{entry.title}</button><p>{entry.detail}</p></li>)}
           </ol>
           <h3>Street View photos and close-ups</h3>
@@ -203,7 +226,7 @@ export default function AddressSurveyDemo({ example, request, mapKey, onClose })
         </details>}
       </>}
     </aside>
-    {photoIndex >= 0 && <SurveyPhotoViewer photos={demo.photos} index={photoIndex} src={preview}
-      onSelect={setPreview} onClose={() => setPreview(null)} />}
+    {photoIndex >= 0 && <SurveyPhotoViewer photos={viewer.photos} index={photoIndex} src={viewer.src}
+      onSelect={src => setViewer(current => ({ ...current, src }))} onClose={() => setViewer(null)} />}
   </main>;
 }
