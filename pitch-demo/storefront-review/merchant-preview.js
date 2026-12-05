@@ -70,13 +70,25 @@ function summary(){
    <div class="line checkout-total"><strong>Total</strong><strong>${money(total())}</strong></div>
  </aside>`;
 }
+function deliveryAddressCard(address){
+ const label=escapeText(address.label);
+ if(!address.ref)return '<div class="state"><b>'+label+'</b><br>'+escapeText(address.line)+'</div>';
+
+ const codeLinked=approvalFor(address)?.alamatCodeLinked===true;
+ const method=codeLinked ? "Alamat Code applied" : "Address confirmed with Alamat";
+ return `<div class="state alamat-confirmation" role="status">
+   <span class="alamat-confirmation-method">${method}</span>
+   <strong>${label}</strong>
+   <p>${codeLinked ? "Your reusable code links this order to your saved address. " : ""}The rider sees only the delivery details you approved.</p>
+ </div>`;
+}
 function checkout(message="", { editingManualAddress=false }={}){
  if(location.hash.startsWith("#receipt="))history.replaceState(null,"",location.pathname+location.search);
  if(!count()){show("Your bag",'<div class="panel"><p>Your bag is empty.</p>'+button("Continue shopping","home")+(data.receipt?button("View last receipt","receipt","textbutton"):'')+'</div>');return}
  let delivery;
  if(data.shipping && !editingManualAddress){
    const a=data.shipping;
-   delivery='<div class="state"><b>'+escapeText(a.label)+'</b><br>'+escapeText(a.ref?"Delivery address connected with Alamat.":a.line)+'</div>'+
+   delivery=deliveryAddressCard(a)+
      (a.manual?button("Edit address","manual","secondary"):"")+
      button("Change delivery address","change","secondary")+
      button("Place order · "+money(total()),"place","primary spaced full");
@@ -139,7 +151,7 @@ function receive(){
    const shipping={state,ref:params.get("ref"),label:params.get("label")||"Selected address"};
    if(!approvalFor(shipping)){save();checkout("Approval unavailable. Choose a delivery address again.");return}
    data.shipping=shipping;
-   save();checkout("Address confirmed. Review your order before placing it.");return;
+   save();checkout();return;
  }
  localStorage.removeItem(checkoutApprovalKey(shopId,state));
  save();checkout("You returned from Alamat. Your bag is saved.");
@@ -257,17 +269,6 @@ async function confirm(control){
    checkout("Order could not be saved. Allow browser storage and try again.");
  }
 }
-document.querySelector(".pitch-back-link")?.addEventListener("click", event => {
- if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
- const frame = window.frameElement;
- const walkthrough = frame?.closest("details.pitch-delivery-walkthrough");
- if (!walkthrough) return;
- event.preventDefault();
- walkthrough.open = false;
- walkthrough.querySelector("summary")?.focus();
- // Reopen the walkthrough at its launcher on the next visit.
- frame.replaceWith(frame.cloneNode());
-});
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-action]");if(!b)return;
  document.querySelector("#pg-menu")?.removeAttribute("open");

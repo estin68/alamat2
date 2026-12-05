@@ -36,12 +36,71 @@
   .pitch-back-prefix { display: none; }
 }
 
+.alamat-confirmation { padding:14px 16px; }
+.alamat-confirmation-method {
+  display:block;
+  margin-bottom:3px;
+  font-size:13px;
+  font-weight:700;
+}
+.alamat-confirmation strong {
+  display:block;
+  font-size:18px;
+  overflow-wrap:anywhere;
+}
+.alamat-confirmation > p { margin:5px 0 0; font-size:14px; }
+
 .shop .receipt-note { margin:14px 0 0; }
 .host-mode { display:block; margin-top:4px; font-size:12px; color:#44594b; }
 .pass-panel { min-width:0; }
 .pass-panel svg { display:block; width:min(222px,100%); height:auto; margin:8px auto 18px; shape-rendering:crispEdges; }
 .pass-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin:12px 0; }
 .pass-actions a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; }
+
+.hostwrap:has(.delivery-settings) { width:min(calc(100% - 40px),960px); }
+.delivery-settings {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+  align-items:start;
+  gap:clamp(18px,3vw,30px);
+  margin-top:22px;
+}
+.saved-addresses { min-width:0; margin:0; padding:0; border:0; }
+.saved-addresses legend { padding:0; font-size:18px; font-weight:700; }
+.saved-address-choice {
+  justify-content:flex-start;
+  align-items:flex-start;
+  cursor:pointer;
+}
+.saved-address-choice input {
+  flex:none;
+  width:18px;
+  height:18px;
+  margin:3px 0 0;
+  accent-color:#215137;
+}
+.saved-address-choice:has(input:checked) {
+  background:var(--tint);
+  border-color:#59836b;
+}
+.delivery-sharing {
+  min-width:0;
+  padding:clamp(16px,2.1vw,22px);
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:#f8faf5;
+}
+.delivery-sharing .private-card { margin:0 0 16px; }
+.delivery-sharing .primary:disabled {
+  color:#516456;
+  background:#e1e9dd;
+  cursor:not-allowed;
+  filter:none;
+}
+@media (max-width:700px) {
+  .hostwrap:has(.delivery-settings) { width:calc(100% - 28px); }
+  .delivery-settings { grid-template-columns:minmax(0,1fr); }
+}
 
 .private-card { margin:18px 0 24px; padding:14px 16px; border:1px solid var(--border); border-radius:9px; background:#f2f6ee; }
 .private-card-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 12px; }
