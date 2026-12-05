@@ -222,11 +222,59 @@
 .pitch-opening-product {
   gap: clamp(14px, 2vw, 26px);
   padding-block: clamp(20px, 2.3vw, 36px);
+  scroll-margin-top: var(--workspace-header-height);
 }
 
-.pitch-opening-product .pitch-product-heading {
+.pitch-product-heading {
   font-size: clamp(37px, 4.9vw, 72px);
   text-wrap: balance;
+}
+
+.pitch-product-header {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: clamp(12px, 1.6vw, 22px);
+}
+
+.pitch-alamat-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: clamp(10px, 1.35vw, 16px) clamp(12px, 1.6vw, 20px);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--signal);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.pitch-alamat-code h3 {
+  font-size: clamp(17px, 1.85vw, 24px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pitch-alamat-code p {
+  color: var(--muted-foreground);
+  font-size: clamp(14px, 1.3vw, 17px);
+}
+
+.pitch-alamat-code-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.pitch-alamat-code-example code {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--signal-soft);
+  color: var(--signal);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: clamp(16px, 1.9vw, 22px);
+  font-weight: 650;
 }
 
 .pitch-product-story {
@@ -284,6 +332,15 @@
   font-size: clamp(16px, 1.55vw, 22px);
   font-weight: 670;
   line-height: 1.25;
+}
+
+.pitch-order-details small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: clamp(13px, 1.15vw, 16px);
+  font-weight: 450;
+  line-height: 1.4;
 }
 
 .pitch-demo-links {
@@ -391,6 +448,8 @@
   font-size: clamp(14px, 1.3vw, 17px);
   line-height: 1.45;
 }
+
+.pitch-engine-demo { margin-block-start: 12px; }
 
 .pitch-engine-figure {
   overflow: hidden;
@@ -539,6 +598,16 @@
     width: 100%;
     max-width: max(420px, calc((100svh - var(--workspace-header-height) - 144px) * 1.6));
   }
+}
+
+@media (min-width: 721px) and (min-aspect-ratio: 6 / 5) and (max-height: 900px) {
+  .pitch-opening-product { gap: 14px; padding-block: 16px; }
+  .pitch-product-header { gap: 12px; }
+  .pitch-product-heading { font-size: clamp(37px, 4.4vw, 58px); }
+  .pitch-alamat-code { padding-block: 10px; }
+  .pitch-gate-photo img { max-height: max(260px, 46svh); }
+  .pitch-product-copy { padding: 12px; gap: 12px; }
+  .pitch-order-details div { padding-block: 7px; }
 }
 
 @media (max-width: 720px) {
