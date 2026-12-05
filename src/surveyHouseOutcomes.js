@@ -1,12 +1,12 @@
 import { predictionCheckText } from './surveyPredictionVerification.js';
 
 export const outcomeLabels = {
-  all: '全部',
-  confirmed: '已确认',
-  partial: '部分读清',
-  predicted: '仅推测',
-  unresolved: '暂无号码',
-  pending: '待识别',
+  all: 'All',
+  confirmed: 'Verified',
+  partial: 'Partial',
+  predicted: 'Estimated',
+  unresolved: 'No number',
+  pending: 'Pending',
 };
 
 export const unreadableReviewReasons = ['not_visible', 'unreadable', 'occluded', 'ambiguous', 'wrong_house',
@@ -55,7 +55,7 @@ export function countOutcomes(houses) {
 
 export function filterHouses(houses, { outcome, review, search }, reasons) {
   const term = search.trim().normalize('NFKC').toLowerCase();
-  const order = /^第\s*(\d+)\s*户$/.exec(term);
+  const order = /^(?:home|house)\s+(\d+)$/i.exec(term) || /^第\s*(\d+)\s*户$/.exec(term);
   return houses.filter(house => {
     const { kind, plate, reason } = houseOutcome(house);
     if (outcome !== 'all' && kind !== outcome) return false;

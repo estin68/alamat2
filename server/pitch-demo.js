@@ -20,7 +20,7 @@ const ocrPython = process.env.ALAMAT_DEMO_PYTHON ||
 
 const demoOrder = {
   id: 'B1042',
-  name: 'Alamat 测试收件人',
+  name: 'Alamat demo recipient',
   phone: '+60 00-000 0000',
 };
 

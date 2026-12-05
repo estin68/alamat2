@@ -31,8 +31,8 @@ export function claimDeliveryShare(token) {
 }
 
 export function renderDeliveryDetails(container, delivery) {
-  const rows = [['交收指引', delivery.handoff], ['完整地址', delivery.address],
-    ['收件人姓名', delivery.name], ['联系电话', delivery.phone]];
+  const rows = [['Handoff instructions', delivery.handoff], ['Full address', delivery.address],
+    ['Recipient name', delivery.name], ['Phone number', delivery.phone]];
   container.replaceChildren();
   for (const [label, value] of rows) {
     if (!value) continue;

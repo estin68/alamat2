@@ -30,19 +30,19 @@ CREATE TABLE IF NOT EXISTS survey_camera_lesson_uses (
 
 # Every transferable value comes from a visual choice in this vocabulary. Neither
 # free-form captions nor text visible on a source plaque enters another home's prompt.
-MOUNTS = {"gatepost": "两端的固定门柱", "gate_panel": "院门固定面板", "perimeter_wall": "与院门相连的矮墙",
-          "door_jamb": "入户门框两侧", "porch_wall": "门廊内侧墙面", "over_door": "入户门上沿",
-          "fixed_mailbox": "固定在门柱或墙上的信箱", "unclear": "门面上已有原图定位的固定标记"}
-OWNERSHIP = {"gate_continuity": "沿院门的连接件追到本户门柱", "wall_continuity": "沿同一段墙追到本户入口",
-             "private_porch": "把门牌与同一户的门廊和入户门一起入镜", "driveway": "沿私家车道核对其唯一院门",
-             "unclear": "保留本户入口全景以复核归属"}
-TECHNIQUES = {"zoom": "先保留全景，再沿固定牌所在位置放大", "step_sideways": "沿街换到侧面机位后重新对准门口",
-              "widen": "拉宽取景，同时保留整个院门与相连墙面", "face_gate": "正对院门，保留两边门柱",
-              "look_inside": "越过院门检查门廊内的固定墙面和门框", "native_detail": "在原始分辨率取景并放大局部",
-              "no_change": "保留现有机位，对固定牌单独裁切复读"}
-OBSTRUCTIONS = {"vehicle": "车辆遮挡", "vegetation": "树木或花草遮挡", "barred_gate": "栅栏遮挡",
-                "shadow": "门廊阴影", "cropped": "门柱或墙面超出画面", "wrong_frontage": "之前的画面指向邻户",
-                "distant": "门牌在全景中过小", "none": None, "unknown": None}
+MOUNTS = {"gatepost": "Fixed gateposts on both sides", "gate_panel": "Fixed gate panel", "perimeter_wall": "Low wall connected to the gate",
+          "door_jamb": "Both sides of the front door frame", "porch_wall": "Inside wall of the porch", "over_door": "Top edge of the front door frame",
+          "fixed_mailbox": "Mailbox fixed to the gatepost or wall", "unclear": "Fixed marker located in an original facade photo"}
+OWNERSHIP = {"gate_continuity": "Follow the gate hardware to this home's gatepost", "wall_continuity": "Follow the same wall to this home's entrance",
+             "private_porch": "Keep the number, porch, and front door in the same frame", "driveway": "Follow the private driveway to its gate",
+             "unclear": "Keep the full entrance in view to verify the number's location"}
+TECHNIQUES = {"zoom": "Keep a wide view, then zoom in where the number is mounted", "step_sideways": "Move to a side viewpoint along the street and reframe the entrance",
+              "widen": "Widen the view to include the whole gate and adjoining wall", "face_gate": "Face the gate and keep both gateposts in view",
+              "look_inside": "Look past the gate at the porch wall and door frame", "native_detail": "Capture at the original resolution and enlarge the number area",
+              "no_change": "Keep the current viewpoint and reread a separate crop of the plaque"}
+OBSTRUCTIONS = {"vehicle": "Vehicle blocking the view", "vegetation": "Vegetation blocking the view", "barred_gate": "Bars blocking the view",
+                "shadow": "Porch shadow", "cropped": "Gatepost or wall outside the frame", "wrong_frontage": "The previous photo showed the neighboring home",
+                "distant": "Number too small in the wide view", "none": None, "unknown": None}
 
 
 def _enum(options):
@@ -140,7 +140,7 @@ def camera_guidance(store, run, house, stage):
                 continue
             used.add(signature)
             guides.append({"id": row["id"], "surface": row["surface"], "method": recipe["technique"],
-                           "cue": MOUNTS[recipe["mount"]] + "；" + OWNERSHIP[recipe["ownership"]],
+                           "cue": MOUNTS[recipe["mount"]] + ". " + OWNERSHIP[recipe["ownership"]],
                            "technique": TECHNIQUES[recipe["technique"]]})
             db.execute("""INSERT OR IGNORE INTO survey_camera_lesson_uses(lesson,run,house,stage,batch,created)
                           VALUES(?,?,?,?,?,?)""", (row["id"], run, house, stage, batch[0] if batch else "", time()))
@@ -157,12 +157,12 @@ def _compare(success, earlier):
     if not earlier:
         return None
     if success.get("pano") != earlier.get("pano"):
-        return "换了街景机位"
+        return "Switched Street View positions"
     if (success.get("fov") or 0) < (earlier.get("fov") or 0) - 5:
-        return "在同一机位缩小视野，放大局部"
+        return "Zoomed in from the same position"
     if (success.get("fov") or 0) > (earlier.get("fov") or 0) + 5:
-        return "在同一机位拉宽视野"
-    return "在同一机位对照画面"
+        return "Widened the view from the same position"
+    return "Compared views from the same position"
 
 
 def snapshots(db, run):
@@ -173,7 +173,7 @@ def snapshots(db, run):
         item = {"cameraReflectionStatus": row["status"], "cameraReflection": None}
         if row["status"] == "ready":
             recipe = _json(row["recipe"])
-            item["cameraReflection"] = {"id": row["id"], "cue": MOUNTS[recipe["mount"]] + "；" + OWNERSHIP[recipe["ownership"]],
+            item["cameraReflection"] = {"id": row["id"], "cue": MOUNTS[recipe["mount"]] + ". " + OWNERSHIP[recipe["ownership"]],
                 "technique": TECHNIQUES[recipe["technique"]], "method": recipe["technique"], "surface": row["surface"],
                 "evidenceAttempt": row["seq"], "evidenceDigest": row["digest"], "cropDigest": row["crop_digest"],
                 "contrastAttempt": row["contrast_seq"], "contrastDigest": row["contrast_digest"],

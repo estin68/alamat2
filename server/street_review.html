@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>街景门牌复查 · Alamat</title>
+  <title>Street View number review · Alamat</title>
   <style>
     :root{color-scheme:light;font-family:system-ui,sans-serif;color:#182c24;background:#f1f3ed;line-height:1.5;--ink:#19392c;--line:#d5ded2;--muted:#4c6357;--green:#1a5740}
     *{box-sizing:border-box}body{margin:0}main{max-width:1320px;margin:auto;padding:32px 28px 64px}
@@ -39,8 +39,8 @@
 <body>
 <main>
   <header>
-    <div><h1>街景门牌复查</h1><p id="street"></p></div>
-    <p id="progress" role="status">正在打开照片…</p>
+    <div><h1>Street View number review</h1><p id="street"></p></div>
+    <p id="progress" role="status">Loading photos…</p>
   </header>
   <div id="photos" class="grid"></div>
 </main>
@@ -51,25 +51,25 @@
       <a class="photo-link" target="_blank" rel="noopener noreferrer"><img class="photo" width="640" height="640" loading="lazy"></a>
       <span class="plate-outline" aria-hidden="true" hidden></span>
     </div>
-    <p class="image-error" hidden>这张照片暂时无法打开，仍可用坐标查看地图。</p>
-    <figure class="plate-detail" hidden><figcaption>门牌特写</figcaption><img alt="门牌特写"></figure>
+    <p class="image-error" hidden>This photo could not load. Use its coordinates to view the location on the map.</p>
+    <figure class="plate-detail" hidden><figcaption>Number close-up</figcaption><img alt="Number close-up"></figure>
     <div class="body">
-      <div class="position"><a target="_blank" rel="noopener noreferrer"></a><button class="copy" type="button">复制坐标</button></div>
+      <div class="position"><a target="_blank" rel="noopener noreferrer"></a><button class="copy" type="button">Copy coordinates</button></div>
       <p class="recognition"></p>
       <p class="capture-note" hidden></p>
       <form>
         <fieldset>
-          <legend>你的判断</legend>
-          <label class="choice"><input type="radio" name="action" value="correct">门牌号正确</label>
-          <label class="choice"><input type="radio" name="action" value="unreadable">这一张看不到门牌</label>
-          <label class="choice"><input type="radio" name="action" value="missed">看得到，系统漏读或读错</label>
-          <label class="choice"><input type="radio" name="action" value="other">其他问题</label>
+          <legend>Your review</legend>
+          <label class="choice"><input type="radio" name="action" value="correct">Number is correct</label>
+          <label class="choice"><input type="radio" name="action" value="unreadable">Number is not visible</label>
+          <label class="choice"><input type="radio" name="action" value="missed">Number is visible. Correct the reading.</label>
+          <label class="choice"><input type="radio" name="action" value="other">Other issue</label>
         </fieldset>
-        <label class="entry correction" hidden>你看到的门牌号<input type="text" name="literal" maxlength="32" placeholder="例如 52 或 60/2" autocomplete="off"></label>
-        <label class="entry">备注<textarea name="note" maxlength="1000" placeholder="例如角度偏了、没拍到入户门，或需要离门更近"></textarea></label>
+        <label class="entry correction" hidden>Number you see<input type="text" name="literal" maxlength="32" placeholder="e.g. 52 or 60/2" autocomplete="off"></label>
+        <label class="entry">Notes<textarea name="note" maxlength="1000" placeholder="e.g. try a different angle, show the front door, or move closer"></textarea></label>
         <div class="actions">
-          <button class="primary" type="submit">✓ 保存反馈</button>
-          <button class="reset" type="button" hidden>撤回为待复查</button>
+          <button class="primary" type="submit">✓ Save review</button>
+          <button class="reset" type="button" hidden>Mark as pending</button>
           <span class="status" role="status"></span>
         </div>
       </form>

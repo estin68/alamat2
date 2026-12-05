@@ -29,13 +29,13 @@ REASON_PRIORITY = ("ambiguous", "wrong_house", "unreadable", "occluded", "not_vi
 
 def nonce_of(value):
     if not isinstance(value, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{12,90}", value):
-        raise SurveyError("invalid_request_id", "调查请求需要一个有效的提交编号。", 400)
+        raise SurveyError("invalid_request_id", "The survey requires a valid request ID.", 400)
     return value
 
 
 def provider_for(source):
     if source != "google":
-        raise SurveyError("unknown_source", "调查图源只支持 Google Maps 和 Google Street View。", 400)
+        raise SurveyError("unknown_source", "Supported survey sources are Google Maps and Google Street View.", 400)
     return GoogleSurvey
 
 
@@ -48,7 +48,7 @@ def selected_area(body):
     area = selection(body.get("selection"))
     start = position(body.get("start"))
     if not area.buffer(.0000001).covers(start):
-        raise SurveyError("invalid_start", "起笔点应当在选区边缘或内部。", 400)
+        raise SurveyError("invalid_start", "The starting point must be on or inside the survey boundary.", 400)
     return area, start
 
 
@@ -188,7 +188,7 @@ class SurveyService:
         nonce = nonce_of(body.get("requestId"))
         snapshot = self.store.snapshot(previous, original_gaps=True)
         if snapshot["state"] != "completed":
-            raise SurveyError("survey_active", "等这一批结束后，再重新调查。", 409)
+            raise SurveyError("survey_active", "Wait for the current survey to finish before rerunning it.", 409)
         source = snapshot["source"]
         self.providers(source).check_access()
         houses = [parsed(row["target"]) for row in self.store.houses(previous)]
@@ -199,10 +199,10 @@ class SurveyService:
             if (not isinstance(selected, list) or len(selected) != 2 or
                     any(type(item) is not str or not re.fullmatch(HOUSE_ID, item) for item in selected)
                     or selected[0] == selected[1]):
-                raise SurveyError("invalid_merge", "请选择共用一个临街入口的两个相邻户框。", 422)
+                raise SurveyError("invalid_merge", "Select two adjacent outlines that share a street entrance.", 422)
             indexes = [i for i, house in enumerate(houses) if house["id"] in selected]
             if len(indexes) != 2:
-                raise SurveyError("invalid_merge", "调查中找不到要合并的两个户框。", 422)
+                raise SurveyError("invalid_merge", "The survey does not contain the two selected outlines.", 422)
             geo = SurveyGeometry(shape(snapshot["selection"]))
             originals = [houses[i] for i in indexes]
             try:
@@ -292,7 +292,7 @@ class SurveyService:
         require_live_mode()
         action = body.get("action")
         if action not in ("pause", "resume"):
-            raise SurveyError("unknown_action", "请选择暂停或继续。", 400)
+            raise SurveyError("unknown_action", "Choose Pause or Resume.", 400)
         self.store.control(run, action)
         self.wake.set()
         return self.store.snapshot(run)
@@ -303,7 +303,7 @@ class SurveyService:
         submitted = body.get("number", "")
         number = plate_literal(submitted)
         if submitted and not number:
-            raise SurveyError("invalid_number", "请输入完整的门牌号码。", 422)
+            raise SurveyError("invalid_number", "Enter the complete house number.", 422)
         with self.review_lock:
             self.store.queue_house_recheck(run, house, number)
         self.wake.set()
@@ -335,9 +335,9 @@ class SurveyService:
         mode = body.get("mode")
         ids = body.get("houseIds")
         if mode not in ("split", "merge", "replace") or not isinstance(ids, list) or len(ids) != (2 if mode == "merge" else 1):
-            raise SurveyError("invalid_revision", "请在地图上选择要调整的户框。", 400)
+            raise SurveyError("invalid_revision", "Select an outline on the map to edit it.", 400)
         if any(not isinstance(key, str) or not re.fullmatch(HOUSE_ID, key) for key in ids) or len(set(ids)) != len(ids):
-            raise SurveyError("invalid_revision", "户框编号无效。", 400)
+            raise SurveyError("invalid_revision", "Invalid outline ID.", 400)
         vertices = body.get("geometry") if mode == "replace" else body.get("line")
         revision = {"mode": mode, "houseIds": ids, "input": vertices}
         if "road" in body:
@@ -346,19 +346,19 @@ class SurveyService:
         if previous:
             return self.store.snapshot(previous)
         if body.get("outlineEpoch", parent["outlineEpoch"]) != parent["outlineEpoch"]:
-            raise SurveyError("outline_changed", "户框已更新，请重新选择。", 409)
+            raise SurveyError("outline_changed", "The outline has changed. Select it again.", 409)
         options = {entry["id"]: entry for entry in [*parent["houses"], *parent["gaps"]]}
         if any(key not in options for key in ids):
-            raise SurveyError("unknown_house", "找不到要修正的户框。", 404)
+            raise SurveyError("unknown_house", "The outline to edit was not found.", 404)
         geo = SurveyGeometry(shape(parent["selection"]))
         items = [options[key] for key in ids]
         if any(h.get("issue") == "satellite_gap" for h in items):
-            raise SurveyError("satellite_gap", "这段缺少卫星影像，无法确认逐户边界。", 422)
+            raise SurveyError("satellite_gap", "No satellite coverage is available to verify home boundaries here.", 422)
         sources = [{**h, "road": revision["road"]} for h in items] if "road" in revision else items
         revisions = geo.revised(sources, mode, vertices)
         for updated in revisions:
             if not geo.area.covers(position(updated["anchor"])):
-                raise SurveyError("outside_selection", "修正后的户框须位于调查选区。", 422)
+                raise SurveyError("outside_selection", "The updated outline must stay inside the survey area.", 422)
             updated["outlineVersion"] = items[0].get("outlineVersion", 1) + 1 if mode == "replace" else 1
             updated["derivedFrom"] = [{"run": run, "house": h["id"], "version": h.get("outlineVersion", 1),
                                        "hasEvidence": not bool(h.get("issue"))} for h in items]
@@ -366,7 +366,7 @@ class SurveyService:
         removed = [shape(h["geometry"]) for h in items]
         obstacles = [p for p in self.store.obstacles(run) if not any(shape(p).equals(g) for g in removed)]
         if any(geo.polygon(item).intersection(geo.polygon(other)).area > 1.0 for item in revisions for other in others):
-            raise SurveyError("overlapping_outline", "修正后的户框与另一户重叠。", 409)
+            raise SurveyError("overlapping_outline", "The updated outline overlaps another home.", 409)
         start = parent["start"]
         if self.store.edit_pending(run, nonce, revision, parent["outlineEpoch"], revisions, obstacles, geo):
             self.wake.set()
@@ -426,7 +426,7 @@ class SurveyService:
             problem = {"code": error.code, "message": str(error)}
         except Exception:
             LOG.exception("Household survey could not checkpoint %s", run)
-            problem = {"code": "checkpoint_failed", "message": "调查暂时无法保存，已保留此前的结果。"}
+            problem = {"code": "checkpoint_failed", "message": "The survey could not be saved. Previous results are available."}
         self.store.release(run, owner, done=done, problem=problem)
         return True
 
@@ -541,7 +541,7 @@ class SurveyService:
                             raise
                         extra = None
                     if extra is None:
-                        result.update(complete=False, reason="已保存可定位的大门，剩余区段的影像复查暂时不可用。")
+                        result.update(complete=False, reason="Identifiable gates were saved. The imagery for the remaining segments is temporarily unavailable for review.")
                     else:
                         reading = add_frontage_observations(reading, extra, ranges)
                         result = solve_segment(segment, reading, views)
@@ -628,7 +628,7 @@ class SurveyService:
     def direct_plate(self, run, provider, geo, target, pose, filename, digest, box, surface, stops, blockers):
         raw = self.store.photo(run, filename, digest=digest)
         if raw is None:
-            raise SurveyError("missing_evidence", "原始照片文件缺失或已变更，请恢复存档文件。", 409)
+            raise SurveyError("missing_evidence", "The original photo is missing or has changed. Restore it from the archive.", 409)
         frame = filename.rsplit(".", 1)[-1], raw
         observations, belongs = observe_plate(provider, geo, target, pose, frame, box, surface, stops, blockers)
         return provider.direct_camera(observations, "plate", belongs), raw, belongs
@@ -755,7 +755,7 @@ class SurveyService:
             return shot, {}, None
         raw = self.store.photo(run, shot["filename"], digest=shot["digest"])
         if raw is None:
-            raise SurveyError("missing_evidence", "原始照片文件缺失或已变更，请恢复存档文件。", 409)
+            raise SurveyError("missing_evidence", "The original photo is missing or has changed. Restore it from the archive.", 409)
         visible = parsed(shot["openings"])
         if visible is None and shot["role"] != "detail":
             if shot["role"] == "exterior":
@@ -786,7 +786,7 @@ class SurveyService:
                         if parsed(origin["pose"])["pano"] != pose["pano"]:
                             source = self.store.photo(run, origin["filename"], digest=origin["digest"])
                             if source is None:
-                                raise SurveyError("missing_evidence", "首次定位的门牌照片缺失，无法核对归属。", 409)
+                                raise SurveyError("missing_evidence", "The first photo showing the number is missing. It is needed to check which home the number belongs to.", 409)
                             reference = source, parsed(origin["reading"])["box"]
                         data, _ = self.read_closeup(provider, raw, focus, plan["surface"], reference)
                         read = assess(geo, target, shot, data, blockers, visible)
@@ -924,9 +924,9 @@ class SurveyService:
             snapshot = self.store.snapshot(run)
             house = next((item for item in snapshot["houses"] if item["id"] == house_id), None)
             if not house:
-                raise SurveyError("unknown_house", "找不到这户的证据。", 404)
+                raise SurveyError("unknown_house", "Evidence for this home was not found.", 404)
             if snapshot["state"] != "completed":
-                raise SurveyError("survey_active", "调查完成后才可复查照片。", 409)
+                raise SurveyError("survey_active", "Wait for the survey to finish before rechecking photos.", 409)
             shot = next((item for item in house["shots"] if item["attempt"] == attempt and item["filename"]), None)
             original = (shot or {}).get("reading") or {}
             if original.get("zoom", {}).get("reason") == "confirmed":
@@ -947,7 +947,7 @@ class SurveyService:
             if suspect:
                 return self.review_suspect_photo(run, snapshot, house, shot, box, None)
             if not shot or not shot["pose"] or not original.get("belongs") or not box or surface not in ("door", "gate"):
-                raise SurveyError("no_plate_region", "这张照片还没有定位到本户的门牌。", 422)
+                raise SurveyError("no_plate_region", "This photo has no marked house number for this home.", 422)
             provider = self.providers(snapshot["source"])(lambda _kind: None)
             geo = SurveyGeometry(shape(snapshot["selection"]))
             blockers = geo.camera_blockers(house, self.store.obstacles(run),
@@ -986,7 +986,7 @@ class SurveyService:
 
         raw = self.store.photo(run, shot["filename"], digest=shot["sha256"])
         if raw is None:
-            raise SurveyError("missing_evidence", "原始街景照片缺失或已变更。", 409)
+            raise SurveyError("missing_evidence", "The original Street View photo is missing or has changed.", 409)
         overview = None
         if not registration and verified_prefix((shot["reading"] or {}).get("zoom")):
             for reference in house["shots"]:
@@ -1047,7 +1047,7 @@ class SurveyService:
         raw = self.store.photo(run, shot["filename"], digest=shot["sha256"])
         ref_raw = self.store.photo(run, reference["filename"], digest=reference["sha256"])
         if raw is None or ref_raw is None:
-            raise SurveyError("missing_evidence", "原始街景照片缺失或已变更。", 409)
+            raise SurveyError("missing_evidence", "The original Street View photo is missing or has changed.", 409)
         provider = self.providers(snapshot["source"])(lambda kind: self.store.dispatch_saved_review(run, kind))
         checked = read_fixed_sign(provider, {"shot": row, "raw": raw}, region, gate["cue"], {"raw": ref_raw}, gate["gateBox"])
         reason = "no_verified_plate"
@@ -1082,41 +1082,41 @@ class SurveyService:
             snapshot = self.store.snapshot(run)
             house = next((item for item in snapshot["houses"] if item["id"] == house_id), None)
             if house is None:
-                raise SurveyError("unknown_house", "找不到这户的证据。", 404)
+                raise SurveyError("unknown_house", "Evidence for this home was not found.", 404)
             action = body.get("action")
             if action not in ("correct", "corrected", "rejected", "unreadable", "located"):
-                raise SurveyError("invalid_review", "请选择有效的复核结论。", 400)
+                raise SurveyError("invalid_review", "Select a valid review result.", 400)
             note = body.get("note", "")
             if not isinstance(note, str) or len(note) > 1000:
-                raise SurveyError("invalid_review", "复核备注最多 1,000 字。", 400)
+                raise SurveyError("invalid_review", "Review notes can contain up to 1,000 characters.", 400)
             result = house["result"] or {}
             prior_plate = next((r for r in reversed(house["reviews"]) if r["action"] != "located"), None)
             literal = house["effective"]["plate"] if action == "correct" else plate_literal(body.get("literal")) if action == "corrected" else None
             attempt = (prior_plate or result).get("attempt") if action == "correct" else body.get("attempt")
             shot = next((item for item in house["shots"] if item["attempt"] == attempt and item["filename"]), None)
             if action in ("correct", "corrected") and (not literal or shot is None):
-                raise SurveyError("invalid_review", "确认号码需要该户的原始照片和完整的号码。", 422)
+                raise SurveyError("invalid_review", "Confirming a number requires the complete number and an original photo of this home.", 422)
             if action == "located" and (body.get("point") is None or shot is None):
-                raise SurveyError("invalid_review", "校正入口需要标注该户的到达点并选择对应照片。", 422)
+                raise SurveyError("invalid_review", "Mark this home's arrival point and select the matching photo to correct the entrance.", 422)
             reason = body.get("reason") if action == "unreadable" else None
             if action == "unreadable" and reason not in REASON_PRIORITY:
-                raise SurveyError("invalid_review", "请选择无法确认门牌的原因。", 422)
+                raise SurveyError("invalid_review", "Select a reason why the number could not be verified.", 422)
             verified, surface = None, None
             if action in ("correct", "corrected", "located") and body.get("point") is not None:
                 where = position(body["point"])
                 surface = body.get("surface")
                 if surface not in ("gate", "door"):
-                    raise SurveyError("invalid_review", "请选择 gate 或无院门的入户门。", 422)
+                    raise SurveyError("invalid_review", "Select a street gate or a front door without a gate.", 422)
                 geo = SurveyGeometry(shape(snapshot["selection"]))
                 outline, _, front, facade, _ = geo.target(house)
                 edge = front if surface == "gate" else facade
                 p = geo.local(where)
                 if not outline.buffer(1.2).covers(p) or (edge is not None and edge.distance(p) > 4):
-                    raise SurveyError("outside_house", "确认点应落在本户对应的入口附近。", 422)
+                    raise SurveyError("outside_house", "Mark a point near the entrance to this home.", 422)
                 if surface == "door" and not ((house.get("entrance") or {}).get("gateFree") or body.get("gateFreeConfirmed") is True):
-                    raise SurveyError("gate_unknown", "使用屋门作到达点需要确认现场没有临街 gate。", 422)
+                    raise SurveyError("gate_unknown", "Confirm that there is no street gate before using the front door as the arrival point.", 422)
                 if surface == "door" and (house.get("entrance") or {}).get("gate"):
-                    raise SurveyError("gate_exists", "请核对这户已定位的临街 gate。", 422)
+                    raise SurveyError("gate_exists", "Check this home's recorded street gate.", 422)
                 verified = coordinate(where)
             prior_point = next((r for r in reversed(house["reviews"]) if r.get("point")), None)
             if action in ("correct", "corrected") and not verified and house["effective"]["entranceStatus"] == "verified":
@@ -1126,10 +1126,10 @@ class SurveyService:
                 street = street or prior_point.get("street", "")
                 postcode = postcode or prior_point.get("postcode", "")
             if not isinstance(street, str) or len(street) > 120 or not isinstance(postcode, str) or len(postcode) > 5:
-                raise SurveyError("invalid_address", "请核对街名和邮编。", 400)
+                raise SurveyError("invalid_address", "Check the street name and postcode.", 400)
             expected = body.get("reviewId")
             if expected is not None and type(expected) is not int:
-                raise SurveyError("invalid_review", "复核版本无效。", 400)
+                raise SurveyError("invalid_review", "Invalid review version.", 400)
             review = {"action": action, "literal": literal, "attempt": shot["attempt"] if shot else None, "note": note.strip(),
                       "point": verified, "surface": surface, "street": street.strip(), "postcode": postcode.strip()}
             if reason:

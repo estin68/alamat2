@@ -6,10 +6,12 @@ from urllib.parse import parse_qs
 
 from address_resolver import registry_path, resolve_address
 from house_survey import HOUSE_ID, RUN_ID, SurveyService
+from house_survey_copy import english_archive
 from house_survey_google import SurveyError, compare_literal
 from house_survey_replay import outline_replay, save_outline_review, submit_outline_recheck
 from house_survey_recheck import MAX_RECHECK_BODY as MAX_RECHECK_BODY
 from house_survey_recorded import recorded_addresses
+from house_survey_report import overview, render_household
 from house_survey_store import SurveyStore, database_path, evidence_path
 
 
@@ -42,7 +44,7 @@ def select_houses(run, query):
     review_status = fields.get("reviewStatus", [""])[0]
     if plate_status not in ("", "pending", "confirmed", "unresolved") or review_status not in (
             "", "pending", "reviewed", "correct", "corrected", "rejected", "located", "unreadable"):
-        raise SurveyError("invalid_filter", "门牌或复核状态无效。", 400)
+        raise SurveyError("invalid_filter", "Invalid house number or review status.", 400)
     output = []
     for house in run["houses"]:
         result = house["effective"]
@@ -64,26 +66,26 @@ def get(path, query):
         params = parse_qs(query, max_num_fields=4)
         survey = params.get('forSurvey', [None])[0]
         if survey is not None and not re.fullmatch(RUN_ID, survey):
-            raise SurveyError("unknown_survey", "调查记录无效。", 400)
+            raise SurveyError("unknown_survey", "Invalid survey record.", 400)
         return recorded_addresses(service.store, registry_path(), for_survey=survey, confirmations_only=params.get('confirmed') == ['1'])
     if outline := re.fullmatch(rf"{API}/({RUN_ID})/outlines/({HOUSE_ID})", path):
         service.store.require_google(outline[1])
         version = parse_qs(query, max_num_fields=2).get("version", [None])[0]
         history = service.store.outlines(outline[1], outline[2], int(version) if version else None)
         if not history:
-            raise SurveyError("unknown_outline", "找不到这个版本的户框。", 404)
+            raise SurveyError("unknown_outline", "This outline version was not found.", 404)
         return {"house": outline[2], "outlines": history}
     if archived := re.fullmatch(rf"{API}/archive/([a-zA-Z0-9_-]{{1,120}})", path):
         evidence = service.store.archived_evidence(registry_path(), archived[1])
         if evidence:
             return evidence
-        raise SurveyError("not_found", "找不到此地址的历史调查凭据。", 404)
+        raise SurveyError("not_found", "No archived survey evidence was found for this address.", 404)
     match = RUN.fullmatch(path)
     if match and match[2] in (None, "houses"):
         service.store.require_google(match[1])
-        run = service.store.snapshot(match[1])
+        run = english_archive(service.store.snapshot(match[1]))
         return select_houses(run, query) if match[2] else run
-    raise SurveyError("not_found", "找不到调查接口。", 404)
+    raise SurveyError("not_found", "Survey route not found.", 404)
 
 
 def post(path, body):
@@ -98,7 +100,7 @@ def post(path, body):
     service = survey_service()
     if path in (API, PREVIEW):
         if body.get("source", "google") != "google":
-            raise SurveyError("unknown_source", "调查只使用 Google Maps 和 Google Street View。", 400)
+            raise SurveyError("unknown_source", "Surveys use Google Maps and Google Street View.", 400)
         if path == PREVIEW:
             return service.outline_preview(body, str(registry_path().resolve()))
         return service.create(body)
@@ -127,13 +129,13 @@ def post(path, body):
             return service.recheck_saved_gates(match[1])
         if match[2] == "verify-predictions":
             return service.verify_predictions(match[1], body)
-    raise SurveyError("not_found", "找不到调查接口。", 404)
+    raise SurveyError("not_found", "Survey route not found.", 404)
 
 
 def media(path):
     match = ARCHIVE.fullmatch(path)
     if not match:
-        raise SurveyError("not_found", "找不到证据文件。", 404)
+        raise SurveyError("not_found", "Evidence file not found.", 404)
     run, filename = match.groups()
     store = survey_service().store
     store.require_google(run)
@@ -149,7 +151,20 @@ def media(path):
             return raw, "image/png"
     else:
         try:
-            return (store.evidence / run / filename).read_bytes(), "image/png" if filename == "plan.png" else "text/html"
+            saved = (store.evidence / run / filename).read_bytes()
         except FileNotFoundError:
             pass
-    raise SurveyError("not_found", "找不到原始照片或证据页。", 404)
+        else:
+            if filename == "plan.png":
+                return saved, "image/png"
+            if b'<html lang="zh-CN">' not in saved:
+                return saved, "text/html"
+            snapshot = english_archive(store.snapshot(run))
+            if filename == "index.html":
+                return overview(snapshot).encode(), "text/html"
+            house_id = filename.removeprefix("houses/").removesuffix(".html")
+            house = next((item for item in snapshot["houses"] if item["id"] == house_id), None)
+            if house is not None:
+                return render_household(store, snapshot, house).encode(), "text/html"
+            return saved, "text/html"
+    raise SurveyError("not_found", "The original photo or evidence page was not found.", 404)

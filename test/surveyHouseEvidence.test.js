@@ -82,5 +82,5 @@ test('saved evidence includes all views once and labels views aimed at a neighbo
   assert.equal(gallery.filter(photo => photo.src.includes('/frontage/')).length, 1);
   assert.equal(gallery.find(photo => photo.src === '/crop').original, '/gate');
   assert.equal(gallery.find(photo => photo.src === '/recheck').original, '/unreadable');
-  assert.ok(gallery.find(photo => photo.src === '/neighbor').title.includes('疑似邻户'));
+  assert.ok(gallery.find(photo => photo.src === '/neighbor').title.includes('Possible neighboring home'));
 });

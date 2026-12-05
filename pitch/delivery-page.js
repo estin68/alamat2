@@ -25,7 +25,7 @@ function updateLink() {
   voiceToken = undefined;
   voice.hidden = true;
   ask.disabled = false;
-  ask.textContent = '语音问路';
+  ask.textContent = 'Ask for directions';
   voiceStatus.textContent = '';
   details.replaceChildren();
   title.textContent = '';
@@ -51,19 +51,19 @@ action.addEventListener('click', async () => {
     if (!stillCurrent()) return;
     ready.hidden = true;
     result.hidden = false;
-    title.textContent = delivery ? '配送 ' + delivery.orderId : '通行证已失效';
+    title.textContent = delivery ? 'Delivery ' + delivery.orderId : 'Delivery pass expired';
     if (delivery) {
       renderDeliveryDetails(details, delivery);
       voiceToken = delivery.voiceToken;
       voice.hidden = !voiceToken || !navigator.mediaDevices?.getUserMedia;
     }
     note.textContent = delivery
-      ? '本次领取已用掉这张通行证。'
-      : '这张 QR 已被领取或超过有效时间。';
+      ? 'You have redeemed this delivery pass.'
+      : 'This QR code has already been redeemed or has expired.';
     title.focus();
   } catch {
     if (stillCurrent()) {
-      errorMessage.textContent = '暂时无法连接 Alamat，请重试。';
+      errorMessage.textContent = 'Could not connect to Alamat. Try again.';
       action.disabled = false;
     }
   }
@@ -71,7 +71,7 @@ action.addEventListener('click', async () => {
 
 function finishVoice(message, canRetry = false) {
   voiceRequest = undefined;
-  ask.textContent = '语音问路';
+  ask.textContent = 'Ask for directions';
   ask.disabled = !canRetry;
   voiceStatus.textContent = message;
 }
@@ -79,7 +79,7 @@ function finishVoice(message, canRetry = false) {
 function stopVoice() {
   if (!voiceRequest) return;
   voiceRequest.abort();
-  finishVoice('已关闭语音。', Boolean(voiceToken));
+  finishVoice('Voice session closed.', Boolean(voiceToken));
 }
 
 window.addEventListener('pagehide', stopVoice);
@@ -88,19 +88,19 @@ ask.addEventListener('click', async () => {
   if (!voiceToken) return;
   const request = new AbortController();
   voiceRequest = request;
-  ask.textContent = '取消连接';
-  voiceStatus.textContent = '正在连接语音…';
+  ask.textContent = 'Cancel connection';
+  voiceStatus.textContent = 'Connecting to the voice guide…';
   try {
     await connectDeliveryVoice(voiceToken, request.signal, finishVoice, () => { voiceToken = undefined; });
     if (request.signal.aborted) return;
-    ask.textContent = '结束语音';
-    voiceStatus.textContent = '可以问「这扇门怎么认？」';
+    ask.textContent = 'End voice session';
+    voiceStatus.textContent = 'Try asking, “How do I recognize the gate?”';
   } catch (error) {
     if (request.signal.aborted) return;
     if (error.name === 'NotAllowedError') {
-      finishVoice('请允许使用麦克风后重试。交收指引也在上方。', true);
+      finishVoice('Allow microphone access and try again. The handoff instructions are above.', true);
     } else {
-      finishVoice('语音暂不可用。请查看上方交收指引。');
+      finishVoice('Voice is unavailable. See the handoff instructions above.');
     }
   }
 });

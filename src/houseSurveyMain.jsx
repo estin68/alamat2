@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import HouseSurveyMap from './HouseSurveyMap.jsx';
+import AddressSurveyDemo from './AddressSurveyDemo.jsx';
+import { addressSurveyDemoFor } from './surveyAddressDemo.js';
 import RecordedAlamats, { useRecordedAlamats } from './RecordedAlamats.jsx';
 import SurveyPhotoPreview, { SurveyPhotoViewer } from './SurveyPhotoViewer.jsx';
 import HouseSurveyResults, { BoundaryEvidence, SurveyContext, SurveyHistory } from './HouseSurveyResults.jsx';
@@ -15,30 +17,31 @@ import { mergeBoundaryLayers, savedForSelection, selectionConfirmations } from '
 import { checkingPredictions, predictionCheckText, predictionEvidence } from './surveyPredictionVerification.js';
 import './houseSurvey.css';
 import './householdTimeline.css';
+import './addressSurveyDemo.css';
 
 const API = '/api/surveys';
 const EMPTY_RECORDS = [];
 const DRAFT_KEY = 'alamat.survey-draft.v1';
-const PHASES = { partition: '自动分户', capture: '逐户首拍', read: '读门牌与补拍', report: '整理证据', complete: '调查完成' };
-const ROUND_TITLES = { 1: '第一轮 · 识别院门门牌', 2: '第二轮 · 查入口和屋门', 3: '第三轮 · 推测门牌' };
-const CHECK_STATES = { published: '已写入正式地址库', already_verified: '正式地址库已有这个入口',
-  outside_registry: '已保存调查复核，地址在现有业务试点范围外', unknown_street: '已保存调查复核，正式库未登记这个街名',
-  unsupported_number: '已保存门牌原文，现有业务库不能解析这号', conflict: '已保存调查复核，正式库的记录需要另外核对',
-  registry_unavailable: '已保存调查复核，正式地址库暂时不可用', missing_evidence: '缺少原始照片，正式地址未发布' };
-const DRAW_GUIDE = { road: '沿本户面前的道路中心线点两次，覆盖整段临街面',
-  split: '在分界线两端各点一次，让线穿过户框', pin: '在地图上点选本户的到达点', merge: '选择要合入的相邻户框' };
+const PHASES = { partition: 'Mapping home outlines', capture: 'First round of photos', read: 'Reading numbers and taking more photos', report: 'Organizing evidence', complete: 'Survey complete' };
+const ROUND_TITLES = { 1: 'Round 1 · Read gate numbers', 2: 'Round 2 · Check entrances and front doors', 3: 'Round 3 · Estimate missing numbers' };
+const CHECK_STATES = { published: 'Saved to the address registry', already_verified: 'This entrance is already in the address registry',
+  outside_registry: 'Review saved. The address falls outside the current pilot area.', unknown_street: 'Review saved. The street is missing from the address registry.',
+  unsupported_number: 'Number saved as written. The registry cannot parse this format.', conflict: 'Review saved. The registry entry needs a separate check.',
+  registry_unavailable: 'Review saved. The address registry is temporarily unavailable.', missing_evidence: 'Registry publishing requires the original photo.' };
+const DRAW_GUIDE = { road: 'Click twice along the road centerline to mark the full length of this home\'s frontage.',
+  split: 'Click both ends of a line that crosses the home outline.', pin: 'Click this home\'s arrival point on the map.', merge: 'Select the adjacent home outline to merge.' };
 const START_BLOCKS = {
-  authorization_pending: ['实时调查开关未开启', '本机后台尚未允许自动取图和留存照片，调查在取景前停止。'],
-  missing_provider_configuration: ['调查服务配置未就绪', '后台需要连接 Google 卫星图、Street View 和视觉服务。'],
-  google_paused: ['Google 调用已暂停', '恢复 Google 调用后，可以从这块选区开始调查。'],
+  authorization_pending: ['Live surveys are disabled', 'The survey service requires permission to capture and retain photos.'],
+  missing_provider_configuration: ['Survey service setup is incomplete', 'Connect the survey service to Google satellite imagery, Street View, and the vision service.'],
+  google_paused: ['Google Maps requests are paused', 'Resume Google requests to survey this area.'],
 };
 const REPLAY_STATES = {
-  confirmed: '历史记录已确认', unassigned: '门牌归属待核', unreadable: '门牌未读清',
-  entrance_unseen: '原取景未看清入口', no_record: '暂无历史取景',
+  confirmed: 'Verified from the saved record', unassigned: 'Number ownership needs review', unreadable: 'Number unreadable',
+  entrance_unseen: 'The archived photo does not show the entrance clearly', no_record: 'No archived photo',
 };
 const RECHECK_STATES = {
-  matched: 'AI 复查与线索一致', found: 'AI 复查读到门牌', different: 'AI 读数与线索不同',
-  unreadable: 'AI 复查未能读清', wrong_house: 'AI 无法确认门牌归属',
+  matched: 'AI recheck matched the reported number', found: 'AI recheck found a number', different: 'AI read a different number',
+  unreadable: 'AI could not read the number', wrong_house: 'AI could not determine which home the number belongs to',
 };
 
 function selectionFromVertices(vertices) {
@@ -72,17 +75,17 @@ async function request(path = '', body, signal, timeoutMs = 12_000) {
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new Error(timeout.aborted ? '调查服务响应超时，请重试。' : '无法连接调查服务。');
+    throw new Error(timeout.aborted ? 'The survey service timed out. Try again.' : 'Could not connect to the survey service.');
   }
   let data;
-  try { data = await response.json(); } catch { throw new Error('无法连接调查服务。'); }
-  if (!response.ok) throw Object.assign(new Error(data?.error?.message || '调查服务暂时不可用。'),
+  try { data = await response.json(); } catch { throw new Error('Could not connect to the survey service.'); }
+  if (!response.ok) throw Object.assign(new Error(data?.error?.message || 'The survey service is temporarily unavailable.'),
     { code: data?.error?.code, status: response.status });
   return data;
 }
 
 function localizePoint(point) {
-  return point ? `${point.lat.toFixed(7)}, ${point.lng.toFixed(7)}` : '待定位';
+  return point ? `${point.lat.toFixed(7)}, ${point.lng.toFixed(7)}` : 'Location pending';
 }
 
 function finished(run) {
@@ -92,17 +95,17 @@ function finished(run) {
 function PreviewStart({ run, starting, onStart }) {
   return run.previewRequestId && run.houses.length > 0 && <button type="button" className="primary" disabled={starting || GOOGLE_PAUSED}
       onClick={() => onStart({ requestId: run.previewRequestId, selection: run.selection, start: run.start })}>
-      {starting ? '正在启动…' : '开始逐户查门牌'}</button>;
+      {starting ? 'Starting…' : 'Find house numbers'}</button>;
 }
 
 function SavedBoundaryResult({ run, selected, onSelect, onStart, starting }) {
-  return <section className="draft-summary" aria-label="已保存的分户结果">
-    {!run.roofSummary && <p><strong>{run.houses.length} 个户框</strong>{run.gaps.length > 0 && ` · ${run.gaps.length} 个区段待核`}</p>}
+  return <section className="draft-summary" aria-label="Saved home outlines">
+    {!run.roofSummary && <p><strong>{run.houses.length} home outlines</strong>{run.gaps.length > 0 && ` · ${run.gaps.length} segments to review`}</p>}
     {selected ? <>
-      <h2>{selected.order ? `第 ${selected.order} 户` : '待核区段'}</h2>
-      {selected.issue ? <p>{selected.reason || '影像中未能核实这段分界。'}</p> : <BoundaryEvidence item={selected} />}
-      <button type="button" className="subtle" onClick={() => onSelect(null)}>返回户框</button>
-    </> : <p>点户框查看对应的大门和街景原图。虚线表示影像中看不清的分界。</p>}
+      <h2>{selected.order ? `Home ${selected.order}` : 'Segment to review'}</h2>
+      {selected.issue ? <p>{selected.reason || 'The imagery did not establish this boundary.'}</p> : <BoundaryEvidence item={selected} />}
+      <button type="button" className="subtle" onClick={() => onSelect(null)}>Back to outlines</button>
+    </> : <p>Select an outline to see its gate and original Street View photos. Dashed lines mark unclear boundaries.</p>}
     <PreviewStart run={run} starting={starting} onStart={onStart} />
   </section>;
 }
@@ -129,10 +132,10 @@ function googleLink(query) {
 }
 
 const VERIFICATION_REASONS = {
-  no_verified_plate: '现有画面未读清本户的固定门牌。',
-  independent_view_unavailable: '旧记录仅一个机位读清，可用已保存的原图和特写核实归属。',
-  conflicting_reads: '不同照片读出了不同号码。',
-  duplicate_number: '这个读数也出现在其他户位，归属待核。',
+  no_verified_plate: 'The images do not show a readable house number for this home.',
+  independent_view_unavailable: 'Only one archived view shows a clear number. Check the original and the close-up to confirm the entrance.',
+  conflicting_reads: 'The photos produced different number readings.',
+  duplicate_number: 'This number also appears at another home. Check which entrance it belongs to.',
 };
 
 function plateBoxStyle([left, top, right, bottom]) {
@@ -144,19 +147,19 @@ function HouseVerification({ item, labels }) {
   const reason = VERIFICATION_REASONS[check.reason] || labels[check.reason];
   const proofs = predictionEvidence(item);
   const explanation = check.observation && check.reason === 'unreadable' && reason
-    ? `${reason}。${check.observation}` : check.observation || reason;
-  return <section className="verification-house" aria-label="本户推测核实结果">
+    ? `${reason.replace(/[.!?]$/, '')}. ${check.observation}` : check.observation || reason;
+  return <section className="verification-house" aria-label="Verification of this home's estimate">
     <h4>{predictionCheckText(check)}</h4>
     {explanation && !['matched', 'corrected'].includes(check.status) && <p>{explanation}</p>}
     {proofs.map(({ attempt, original, crop, literal, box }, index) =>
       <div key={`${attempt}-${index}`} className="verification-proof">
-        <a href={original} target="_blank" rel="noreferrer"><span className="shot-frame"><img src={original} loading="lazy" alt={`核实依据，第 ${attempt} 张原图`} />
-          {box && <span className="plate-mark" aria-label="门牌位置" style={plateBoxStyle(box)} />}</span>
-          {attempt === check.bestAttempt && !crop ? '现场原图' : '原图'} · 第 {attempt} 张 ↗</a>
-        {crop && <a href={crop} target="_blank" rel="noreferrer"><img src={crop} loading="lazy" alt="核实用门牌特写" />
-          门牌特写{literal && ` · ${literal}`} ↗</a>}
+        <a href={original} target="_blank" rel="noreferrer"><span className="shot-frame"><img src={original} loading="lazy" alt={`Verification evidence from original photo ${attempt}`} />
+          {box && <span className="plate-mark" aria-label="Number location" style={plateBoxStyle(box)} />}</span>
+          {attempt === check.bestAttempt && !crop ? 'Original Street View photo' : 'Original photo'} · {attempt} ↗</a>
+        {crop && <a href={crop} target="_blank" rel="noreferrer"><img src={crop} loading="lazy" alt="Number close-up used for verification" />
+          Number close-up{literal && ` · ${literal}`} ↗</a>}
       </div>)}
-    {check.status === 'unverified' && !proofs.length && <p>没有可供核对的现场原图。</p>}
+    {check.status === 'unverified' && !proofs.length && <p>No original Street View photo is available for review.</p>}
   </section>;
 }
 
@@ -167,11 +170,11 @@ function CameraReflection({ item }) {
   if (!success?.photoUrl) return null;
   const earlier = item.shots.find(shot => shot.attempt === reflection.contrastAttempt && shot.sha256 === reflection.contrastDigest);
   return <details className="camera-reflection">
-    <summary>这户的取景经验</summary>
+    <summary>What worked at this home</summary>
     <p>{reflection.cue}</p><p>{reflection.technique}</p>
     {reflection.obstruction && <p>{reflection.obstruction}</p>}
-    <a href={success.reading?.zoom?.detailUrl || success.photoUrl} target="_blank" rel="noreferrer">读清门牌的原图 ↗</a>
-    {earlier?.photoUrl && <a href={earlier.photoUrl} target="_blank" rel="noreferrer">对照第 {earlier.attempt} 张原图 ↗</a>}
+    <a href={success.reading?.zoom?.detailUrl || success.photoUrl} target="_blank" rel="noreferrer">Original photo with a clear number ↗</a>
+    {earlier?.photoUrl && <a href={earlier.photoUrl} target="_blank" rel="noreferrer">Compare with photo {earlier.attempt} ↗</a>}
   </details>;
 }
 
@@ -181,11 +184,11 @@ function AppliedCameraLessons({ item }) {
   if (!uses.length) return null;
   const sources = new Map(uses.map(use => [use.id, use]));
   return <details className="camera-reflection">
-    <summary>这户取景时参考的经验</summary>
+    <summary>Techniques used to photograph this home</summary>
     {[...sources.values()].map(use => <p key={use.id}>
       {use.technique}{' '}
       <a href={`/survey-evidence/${encodeURIComponent(use.sourceRun)}/houses/${encodeURIComponent(use.sourceHouse)}.html`}
-        target="_blank" rel="noreferrer">来源调查第 {use.sourceOrder} 户 · 第 {use.evidenceAttempt} 张 ↗</a>
+        target="_blank" rel="noreferrer">Source · Home {use.sourceOrder} · Photo {use.evidenceAttempt} ↗</a>
     </p>)}
   </details>;
 }
@@ -193,13 +196,13 @@ function AppliedCameraLessons({ item }) {
 function KeyForm({ onSave }) {
   const [value, setValue] = useState('');
   return <form className="map-key-form" onSubmit={event => { event.preventDefault(); if (value.trim()) onSave(value.trim()); }}>
-    <h2>连接 Google Maps</h2>
-    <label htmlFor="maps-key">Maps JavaScript API 浏览器密钥</label>
+    <h2>Connect Google Maps</h2>
+    <label htmlFor="maps-key">Maps JavaScript API browser key</label>
     <div className="inline">
       <input id="maps-key" type="password" autoComplete="off" value={value} onChange={e => setValue(e.target.value)} />
-      <button className="primary" disabled={!value.trim()}>连接</button>
+      <button className="primary" disabled={!value.trim()}>Connect</button>
     </div>
-    <a href={googleLink('Taman Desa Temiang, Seremban, Malaysia')} target="_blank" rel="noreferrer">在 Google Maps 打开 ↗</a>
+    <a href={googleLink('Taman Desa Temiang, Seremban, Malaysia')} target="_blank" rel="noreferrer">Open in Google Maps ↗</a>
   </form>;
 }
 
@@ -207,45 +210,45 @@ function Photo({ shot, label, reason, trigger, zoomReason, onOpen, onZoom, zoomi
   const zoom = shot.reading?.zoom;
   const verifiedGate = gateProof && shot.attempt === gateProof.attempt;
   const neighborPhoto = gateProof && !verifiedGate && shot.reading?.reason === 'wrong_house' && zoom?.reason !== 'confirmed';
-  const marks = neighborPhoto ? [] : [['屋门', shot.openings?.door], ['Gate', verifiedGate ? gate.gateBox : shot.openings?.gate], ['门牌', shot.reading?.box]];
-  const heading = verifiedGate ? '已核对的本户 gate' : neighborPhoto ? (shot.attempt === 1 ? '首拍对准邻户' : '取景疑似邻户') : label;
-  const checkLabel = checkWholeFrame ? 'AI 整图复查' : 'AI 复查';
+  const marks = neighborPhoto ? [] : [['Front door', shot.openings?.door], ['Gate', verifiedGate ? gate.gateBox : shot.openings?.gate], ['House number', shot.reading?.box]];
+  const heading = verifiedGate ? 'This home\'s verified gate' : neighborPhoto ? (shot.attempt === 1 ? 'First view showed the neighboring home' : 'Photo may show the neighboring home') : label;
+  const checkLabel = checkWholeFrame ? 'AI full-photo recheck' : 'AI recheck';
   return <article className="survey-shot" data-gate-proof={Boolean(verifiedGate)}>
-    <h4>{gateProof && `第 ${shot.attempt} 张 · `}{heading}</h4>
+    <h4>{gateProof && `Photo ${shot.attempt} · `}{heading}</h4>
     {verifiedGate && <p className="gate-cue">{gate.cue}</p>}
-    {shot.search?.captureSource === 'native' && <small>Google 原生街景</small>}
-    {shot.photoUrl && <SurveyPhotoPreview src={shot.photoUrl} label={`放大第 ${shot.attempt} 张`} onOpen={onOpen} square>
-      {marks.filter(([, box]) => box).map(([name, box]) => <span key={name} className={'plate-mark' + (name === '门牌' ? '' : ' opening')}
+    {shot.search?.captureSource === 'native' && <small>Google Street View</small>}
+    {shot.photoUrl && <SurveyPhotoPreview src={shot.photoUrl} label={`Enlarge photo ${shot.attempt}`} onOpen={onOpen} square>
+      {marks.filter(([, box]) => box).map(([name, box]) => <span key={name} className={'plate-mark' + (name === 'House number' ? '' : ' opening')}
         title={name} style={plateBoxStyle(box)} />)}
     </SurveyPhotoPreview>}
     {zoom?.reason !== 'confirmed' && (neighborPhoto
-      ? <p>本户 gate 见第 {gateProof.attempt} 张。</p>
-      : <p>{gateProof && shot.reading && '当时的门牌识读 · '}{reason}{shot.reading?.literal ? ` · ${shot.reading.literal}` : ''}</p>)}
-    {shot.attempt > 1 && trigger && zoom?.reason !== 'confirmed' && <small>上一次取景 · {trigger}</small>}
+      ? <p>This home's gate appears in photo {gateProof.attempt}.</p>
+      : <p>{gateProof && shot.reading && 'Earlier reading · '}{reason}{shot.reading?.literal ? ` · ${shot.reading.literal}` : ''}</p>)}
+    {shot.attempt > 1 && trigger && zoom?.reason !== 'confirmed' && <small>Previous photo · {trigger}</small>}
     {zoom && <div className="shot-zoom">
-      {zoom.photoUrl && <SurveyPhotoPreview src={zoom.photoUrl} label={`放大第 ${shot.attempt} 张门牌特写`} onOpen={onOpen} />}
+      {zoom.photoUrl && <SurveyPhotoPreview src={zoom.photoUrl} label={`Enlarge number close-up from photo ${shot.attempt}`} onOpen={onOpen} />}
       {zoom.detailUrl && <a href={zoom.detailUrl} target="_blank" rel="noreferrer">
-        {zoom.detail?.purpose === 'obstruction_check' ? '换角度原图 ↗' : '街景特写原图 ↗'}</a>}
-      <p role="status">{zoom.reason === 'confirmed' ? <><strong>已复读门牌 {zoom.literal}</strong>
+        {zoom.detail?.purpose === 'obstruction_check' ? 'Original photo from another angle ↗' : 'Original Street View close-up ↗'}</a>}
+      <p role="status">{zoom.reason === 'confirmed' ? <><strong>Number reread {zoom.literal}</strong>
         {zoom.streetMarking && <> · {zoom.streetMarking}</>}</> : <>
-        {zoom.visiblePrefix && <><strong>读清 {zoom.visiblePrefix}…</strong> · </>}
-        {zoom.candidate && <><strong>读到 {zoom.candidate}</strong> · </>}{zoomReason}
+        {zoom.visiblePrefix && <><strong>Read clearly {zoom.visiblePrefix}…</strong> · </>}
+        {zoom.candidate && <><strong>Read {zoom.candidate}</strong> · </>}{zoomReason}
       </>}</p>
     </div>}
     {onZoom && zoom?.reason !== 'confirmed' && <button type="button" className="shot-zoom-button"
-      aria-label={`${checkLabel}第 ${shot.attempt} 张`} disabled={busy || zooming}
-      onClick={onZoom}>{zooming ? '正在复查…' : checkLabel}</button>}
+      aria-label={`${checkLabel} · Photo ${shot.attempt}`} disabled={busy || zooming}
+      onClick={onZoom}>{zooming ? 'Checking…' : checkLabel}</button>}
   </article>;
 }
 
 function readReplayPhoto(file) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-    throw new Error('请选择 2 MB 以内的 JPG、PNG 或 WebP 照片。');
+    throw new Error('Choose a JPG, PNG, or WebP photo up to 2 MB.');
   }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('无法读取这张照片。'));
+    reader.onerror = () => reject(new Error('This photo could not be read.'));
     reader.readAsDataURL(file);
   });
 }
@@ -261,9 +264,9 @@ function ReplayReviewForm({ house, status, canRecheckStreet, onSave, onRecheck, 
   const defaultNote = rechecking ? saved?.note || house.recheck?.hintNote || '' : saved?.status === status ? saved.note ?? '' : '';
   const [literal, setLiteral] = useState(defaultLiteral);
   const [note, setNote] = useState(defaultNote);
-  const submitLabel = rechecking ? '验证并保存' : '保存复核';
-  const busyLabel = rechecking ? 'AI 正在复查' : '正在保存';
-  return <form className="review-form" aria-label={`第 ${house.order} 户${rechecking ? 'AI 复查' : issue ? '问题记录' : '门牌确认'}`} onSubmit={async event => {
+  const submitLabel = rechecking ? 'Verify and save' : 'Save review';
+  const busyLabel = rechecking ? 'AI is checking' : 'Saving';
+  return <form className="review-form" aria-label={`Home ${house.order} · ${rechecking ? 'AI recheck' : issue ? 'Report an issue' : 'Confirm number'}`} onSubmit={async event => {
     event.preventDefault();
     if (saving) return;
     const fields = new FormData(event.currentTarget);
@@ -284,22 +287,22 @@ function ReplayReviewForm({ house, status, canRecheckStreet, onSave, onRecheck, 
       setSaving(false);
     }
   }}>
-    <label>{issue || rechecking ? '你看到的门牌（可选）' : '核对后的门牌（可选）'}
+    <label>{issue || rechecking ? 'House number you saw (optional)' : 'Verified number (optional)'}
       <input name="literal" value={literal} onChange={event => setLiteral(event.target.value)} maxLength={35} disabled={saving} />
     </label>
-    <label>{rechecking ? '位置线索（可选）' : issue ? '问题说明' : '备注（可选）'}
+    <label>{rechecking ? 'Location clue (optional)' : issue ? 'Describe the issue' : 'Note (optional)'}
       <textarea name="note" rows={2} required={issue} maxLength={500} disabled={saving}
         value={note} onChange={event => setNote(event.target.value)} />
     </label>
-    {rechecking && <label>自摄或有权处理的门牌照片{canRecheckStreet && '（可选）'}
+    {rechecking && <label>Photo you took or have permission to process{canRecheckStreet && ' (optional)'}
       <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required={!canRecheckStreet} disabled={saving} />
-      <small>{canRecheckStreet ? '未上传时，AI 会检查已存街景机位。' : '现有 Google 街景供人工查看。AI 复查需要上传照片。'}</small>
+      <small>{canRecheckStreet ? 'Without an upload, AI checks the saved Street View angles.' : 'You can review the saved Street View photos here. Upload a photo for an AI recheck.'}</small>
     </label>}
     {error && <p className="service-message error" role="alert">{error}</p>}
     <div className="inline wrap">
       <button className="primary" disabled={saving}>{saving ? busyLabel : submitLabel}</button>
-      {issue && <button type="button" disabled={saving} onClick={() => { setError(''); onRecheck(); }}>用这些线索重新检查</button>}
-      <button type="button" className="subtle" disabled={saving} onClick={onCancel}>取消</button>
+      {issue && <button type="button" disabled={saving} onClick={() => { setError(''); onRecheck(); }}>Recheck with these clues</button>}
+      <button type="button" className="subtle" disabled={saving} onClick={onCancel}>Cancel</button>
     </div>
   </form>;
 }
@@ -312,23 +315,23 @@ function ReplayHouse({ house, selected, selectedRow, canRecheckStreet, onSelect,
   const confirmedPlate = house.confirmedPlate;
   return <li className="replay-house" data-selected={selected} ref={selected ? selectedRow : null}>
     <div className="replay-house-header">
-      <h2><button type="button" aria-pressed={selected} onClick={() => onSelect(house.id)}>第 {house.order} 户</button></h2>
-      <span className="muted">{captureReview ? (captureReview.literal ? '大门门柱已读号' : '新取景仍待核对')
-        : <>{confirmedPlate && review ? '旧记录 · ' : ''}{REPLAY_STATES[house.state]}</>}</span>
+      <h2><button type="button" aria-pressed={selected} onClick={() => onSelect(house.id)}>Home {house.order}</button></h2>
+      <span className="muted">{captureReview ? (captureReview.literal ? 'Number read from the gatepost' : 'New photos need review')
+        : <>{confirmedPlate && review ? 'Archived record · ' : ''}{REPLAY_STATES[house.state]}</>}</span>
     </div>
     {confirmedPlate && <div className="replay-confirmed-plate" role="status">
-      <span>{review ? '人工已确认门牌' : '旧记录已确认门牌'}</span><strong>{confirmedPlate}</strong>
+      <span>{review ? 'Manually verified number' : 'Number verified in the archived record'}</span><strong>{confirmedPlate}</strong>
     </div>}
-    {house.literal && house.literal !== confirmedPlate && <p className="replay-literal">{house.state === 'confirmed' ? '旧记录门牌' : '旧记录候选'} <strong>{house.literal}</strong></p>}
+    {house.literal && house.literal !== confirmedPlate && <p className="replay-literal">{house.state === 'confirmed' ? 'Archived number' : 'Possible number from the archived record'} <strong>{house.literal}</strong></p>}
     {house.additionalCandidate && house.additionalCandidate.literal !== confirmedPlate && <p className="replay-literal">
-      旧街景候选 <strong>{house.additionalCandidate.literal}</strong>{!review && ' · 待核对'}
+      Possible number from archived Street View <strong>{house.additionalCandidate.literal}</strong>{!review && ' · Needs review'}
     </p>}
     {captureReview?.literal && captureReview.literal !== confirmedPlate && <p className="replay-literal">
-      大门门柱读到 <strong>{captureReview.literal}</strong>
+      Gatepost reading <strong>{captureReview.literal}</strong>
     </p>}
     {house.note && <p className="replay-note">{house.note}</p>}
     {captureReview && <details className="replay-disclosure">
-      <summary>重新取景（{captureReview.views.length}）</summary>
+      <summary>New photos ({captureReview.views.length})</summary>
       <p className="replay-note">{captureReview.note}</p>
       <ul className="replay-views">
         {captureReview.views.map(view => <li key={view.url}>
@@ -338,32 +341,32 @@ function ReplayHouse({ house, selected, selectedRow, canRecheckStreet, onSelect,
       </ul>
     </details>}
     {house.views.length > 0 && <details className="replay-disclosure">
-      <summary>{captureReview ? '旧街景机位' : '街景机位'}（{house.views.length}）</summary>
+      <summary>{captureReview ? 'Archived Street View angles' : 'Street View angles'} ({house.views.length})</summary>
       <ul className="replay-views">
         {house.views.map(view => <li key={view.url}>
-          <a href={view.url} target="_blank" rel="noreferrer">{view.label} · 打开街景 ↗</a>
+          <a href={view.url} target="_blank" rel="noreferrer">{view.label} · Open Street View ↗</a>
           {view.date && <small>{view.date}</small>}
         </li>)}
       </ul>
     </details>}
     {review && (!confirmedPlate || review.note) && <div className="replay-review-result" data-issue={review.status === 'issue'} role="status">
-      {!confirmedPlate && <p><strong>{review.status === 'confirmed' ? '人工已确认' : '已记录问题'}</strong>
-        {review.literal && ` · 看到的门牌 ${review.literal}`}</p>}
+      {!confirmedPlate && <p><strong>{review.status === 'confirmed' ? 'Manually verified' : 'Issue recorded'}</strong>
+        {review.literal && ` · Reported number ${review.literal}`}</p>}
       {review.note && <p className="replay-note">{review.note}</p>}
     </div>}
     {recheck && <div className="replay-recheck-result" role="status">
       <p><strong>{RECHECK_STATES[recheck.state]}</strong>{recheck.literal && <> · <b>{recheck.literal}</b></>}</p>
-      <p className="muted">{recheck.source === 'streetview' ? '已存街景机位' : '上传照片'}{recheck.hint && ` · 人工线索 ${recheck.hint}`}</p>
-      {recheck.hintNote && <p className="replay-note">位置线索 · {recheck.hintNote}</p>}
+      <p className="muted">{recheck.source === 'streetview' ? 'Saved Street View angles' : 'Uploaded photo'}{recheck.hint && ` · Reviewer clue ${recheck.hint}`}</p>
+      {recheck.hintNote && <p className="replay-note">Location clue · {recheck.hintNote}</p>}
       {recheck.evidence && <p className="replay-note">{recheck.evidence}</p>}
     </div>}
     {house.reviewable && (editing
       ? <ReplayReviewForm house={house} status={editing} canRecheckStreet={canRecheckStreet && house.views.length > 0 && !captureReview}
         onSave={onSave} onRecheck={() => setEditing('recheck')} onCancel={() => setEditing('')} />
       : <div className="inline wrap replay-actions">
-        <button type="button" onClick={() => setEditing('confirmed')}>确认无误</button>
-        <button type="button" onClick={() => setEditing('issue')}>记录问题</button>
-        <button type="button" onClick={() => setEditing('recheck')}>重新检查</button>
+        <button type="button" onClick={() => setEditing('confirmed')}>Confirm</button>
+        <button type="button" onClick={() => setEditing('issue')}>Report issue</button>
+        <button type="button" onClick={() => setEditing('recheck')}>Recheck</button>
       </div>)}
   </li>;
 }
@@ -377,25 +380,25 @@ function StreetReplay({ houses, selected, canRecheckStreet, surveyAction, onSele
   }, [selected]);
   const withViews = houses.filter(item => item.views.length).length;
   const reviewed = houses.filter(item => item.review).length;
-  return <section className="street-replay" aria-label="街景和门牌回看">
+  return <section className="street-replay" aria-label="Street View and number replay">
     <div className="inspection-title">
-      <p className="muted">{houses.length} 户 · {withViews} 户有街景 · {reviewed} 户已复核</p>
-      <button type="button" className="subtle" onClick={onClose}>返回户框</button>
+      <p className="muted">{houses.length} homes · {withViews} with Street View · {reviewed} reviewed</p>
+      <button type="button" className="subtle" onClick={onClose}>Back to outlines</button>
     </div>
     {surveyAction}
-    {houses.length > 0 ? <ol className="replay-houses" aria-label="全部回看户位">
+    {houses.length > 0 ? <ol className="replay-houses" aria-label="All homes in the replay">
       {houses.map(house => <ReplayHouse key={house.id} house={house} selected={house.id === selected}
         selectedRow={selectedRow} canRecheckStreet={canRecheckStreet} onSelect={onSelect} onSave={onSave} />)}
-    </ol> : <p>这个选区暂无历史街景和门牌记录。</p>}
+    </ol> : <p>No archived Street View photos or numbers for this area.</p>}
   </section>;
 }
 
 const cameraFeedback = {
-  outside_frame: '目标超出画面', outside_house: '区域未能对准本户',
-  missing_region: '缺少要拍的位置', same_view: '已有同样的照片',
-  visited_station: '这个机位已查看', unknown_station: '当前机位不可用',
-  unknown_action: '相机无法执行这个动作', no_image: 'Google 没返回照片',
-  reframe_limit: '同一机位已多次调整',
+  outside_frame: 'Target outside the frame', outside_house: 'The frame did not line up with this home',
+  missing_region: 'No target location', same_view: 'This photo is already saved',
+  visited_station: 'This viewpoint was already checked', unknown_station: 'This viewpoint is unavailable',
+  unknown_action: 'The camera cannot perform this action', no_image: 'Google returned no photo',
+  reframe_limit: 'This viewpoint has already been adjusted several times',
 };
 
 function CameraSteps({ item, openPhoto }) {
@@ -408,39 +411,39 @@ function CameraSteps({ item, openPhoto }) {
     item.result?.readsAgreed && item.result?.ownershipVerified;
   const totals = item.cameraUsage;
   return <details className="camera-steps">
-    <summary>AI 取景过程</summary>
-    <ol aria-label="AI 取景步骤">
-      {first && <li><b>整户首拍</b><button type="button" className="subtle" onClick={() => openPhoto(first.photoUrl)}>查看第 1 张</button></li>}
+    <summary>AI photo capture</summary>
+    <ol aria-label="AI camera actions">
+      {first && <li><b>First facade photo</b><button type="button" className="subtle" onClick={() => openPhoto(first.photoUrl)}>View photo 1</button></li>}
       {steps.map(step => {
         const result = step.result;
         const photo = result.photo;
-        const requested = cameraActionNames[step.requested.kind] || '请求取景';
+        const requested = cameraActionNames[step.requested.kind] || 'Request photo';
         const angle = Number.isFinite(step.requested.fov) ? ' · ' + step.requested.fov + '°' : '';
         let feedback = cameraFeedback[result.reason];
-        if (result.minimumFov != null) feedback += '，同一机位可调至 ' + result.minimumFov + '°';
+        if (result.minimumFov != null) feedback += ' · Widen this view to ' + result.minimumFov + '°';
         if (result.status === 'ready') {
           feedback = photo?.state === 'no_image' ? cameraFeedback.no_image : photo?.url
-            ? (photo.source === 'static_fallback' ? '改用 Google 静态街景' : '已取景') + ' · ' + photo.fov + '°'
-            : '等待取景';
+            ? (photo.source === 'static_fallback' ? 'Switched to static Google Street View' : 'Photo captured') + ' · ' + photo.fov + '°'
+            : 'Waiting for photo';
         }
         return <li key={step.id}>
-          <div><b>{step.repair ? '调整后 · ' : ''}{requested}{angle}</b>{feedback && <small>{feedback}</small>}</div>
+          <div><b>{step.repair ? 'Adjusted · ' : ''}{requested}{angle}</b>{feedback && <small>{feedback}</small>}</div>
           {photo?.url && <button type="button" className="subtle" onClick={() => openPhoto(photo.url)}>
-            {result.status === 'reused' ? '复用' : '查看'}第 {photo.attempt} 张
+            {result.status === 'reused' ? 'Reused photo' : 'View photo'} {photo.attempt}
           </button>}
         </li>;
       })}
       {confirmed && <li>
-        <div><b>门牌 {item.result.plate}</b><small>原图与特写读数一致，牌面属于本户。</small></div>
+        <div><b>House number {item.result.plate}</b><small>The original and the close-up agree and show the number at this home.</small></div>
         {proof?.reading?.zoom?.photoUrl && <button type="button" className="subtle"
-          onClick={() => openPhoto(proof.reading.zoom.photoUrl)}>看特写</button>}
+          onClick={() => openPhoto(proof.reading.zoom.photoUrl)}>View close-up</button>}
       </li>}
     </ol>
-    {events.length > 0 && <details className="sdk-events"><summary>模型工具记录 · {events.length} 条</summary>
+    {events.length > 0 && <details className="sdk-events"><summary>Model tool calls · {events.length}</summary>
       <ol>{events.map(event => <li key={event.id}><div><b>{cameraEventText(event)}</b>
-        <small>{event.model} · {event.kind === 'tool_called' ? '调用' : '返回'} · {event.tool}</small></div></li>)}</ol>
+        <small>{event.model} · {event.kind === 'tool_called' ? 'Called' : 'Returned'} · {event.tool}</small></div></li>)}</ol>
     </details>}
-    {totals && <small className="camera-step-usage">{totals.requests} 次模型请求 · {(totals.inputTokens + totals.outputTokens).toLocaleString()} tokens</small>}
+    {totals && <small className="camera-step-usage">{totals.requests} model requests · {(totals.inputTokens + totals.outputTokens).toLocaleString()} tokens</small>}
   </details>;
 }
 
@@ -465,14 +468,14 @@ function Inspector({ item, run, config, busy, editing, pin, road, disconnected, 
   const labels = config.reasons;
   const editable = !run.previewOnly && run.phase !== 'partition' && !busy && !checkingPredictions(run.predictionVerification, run.state);
   if (item.issue) return <section className="inspection">
-    <div className="inspection-title"><h2 tabIndex={-1} ref={heading}>{labels[item.issue]}</h2><button type="button" onClick={onClear} className="subtle">返回户列表</button></div>
-    <p className="muted">{item.reason || (item.issue === 'satellite_gap' ? 'Google 卫星图未覆盖这个范围。' : '画出分界或重画户框后，系统会按新边界调查。')}</p>
+    <div className="inspection-title"><h2 tabIndex={-1} ref={heading}>{labels[item.issue]}</h2><button type="button" onClick={onClear} className="subtle">Back to homes</button></div>
+    <p className="muted">{item.reason || (item.issue === 'satellite_gap' ? 'Google satellite imagery does not cover this area.' : 'Draw a divider or redraw the outline to survey the updated boundaries.')}</p>
     {!item.road && item.issue !== 'satellite_gap' && <button type="button" disabled={!editable} onClick={() => onTool('road')}>
-      {road ? '重新标临街道路' : '标出临街道路'}</button>}
+      {road ? 'Redraw the frontage road' : 'Mark the frontage road'}</button>}
     {(item.road || road) && <div className="inline wrap">
-      <button type="button" disabled={!editable} onClick={() => onTool('split')}>画分界线</button>
-      <button type="button" disabled={!editable} onClick={() => onTool('merge')}>合并</button>
-      <button type="button" disabled={!editable} onClick={() => onTool('replace')}>重画户框</button>
+      <button type="button" disabled={!editable} onClick={() => onTool('split')}>Draw a divider</button>
+      <button type="button" disabled={!editable} onClick={() => onTool('merge')}>Merge</button>
+      <button type="button" disabled={!editable} onClick={() => onTool('replace')}>Redraw outline</button>
     </div>}
   </section>;
 
@@ -490,12 +493,12 @@ function Inspector({ item, run, config, busy, editing, pin, road, disconnected, 
   const gallery = evidenceShots.filter(shot => shot.photoUrl || shot.reading?.zoom?.photoUrl).map(shot => ({
     src: shot.photoUrl || shot.reading.zoom.photoUrl,
     crop: shot.photoUrl ? shot.reading?.zoom?.photoUrl : null,
-    title: `第 ${item.order} 户 · 第 ${shot.attempt} 张`,
+    title: `Home ${item.order} · Photo ${shot.attempt}`,
   }));
   const pair = evidencePair(item.savedConfirmation ? { ...item, savedConfirmation: null } : item);
   for (const { src, title: name, original } of savedHousePhotos(item.savedConfirmation ? { ...item, savedConfirmation: null } : item)) {
     if (src && !gallery.some(photo => photo.src === src || photo.crop === src)) {
-      gallery.push({ src, original, title: `第 ${item.order} 户 · ${name}` });
+      gallery.push({ src, original, title: `Home ${item.order} · ${name}` });
     }
   }
   for (const photo of gallery) photo.posts = photoGatePosts(item, photo.src);
@@ -515,33 +518,33 @@ function Inspector({ item, run, config, busy, editing, pin, road, disconnected, 
     setAction(next);
   }
 
-  return <section className="inspection house-investigation" aria-label={'第 ' + item.order + ' 户调查详情'}>
+  return <section className="inspection house-investigation" aria-label={'Home ' + item.order + ' survey details'}>
     <HouseholdTimeline house={item} run={run} labels={labels} disconnected={disconnected} mapReady={mapReady} mapPeek={mapPeek}
       onMap={onMap} onSelect={onSelect} onClear={onClear} onReturnToStory={onReturnToStory} onPhoto={openPhoto} pair={pair} heading={heading} />
     <div className="story-footer">
-    <details className="story-records"><summary>原图与详细记录</summary>
-    {item.previousOrders?.length > 1 && <p className="muted">原第 {item.previousOrders.join('、')} 户共用一个大门。</p>}
-    {plate && plate === item.result?.plate && item.result.streetMarking && <p className="muted">街道标记 {item.result.streetMarking}</p>}
-    <details className="house-source-details"><summary>户框与读号依据</summary>
+    <details className="story-records"><summary>Original photos and survey notes</summary>
+    {item.previousOrders?.length > 1 && <p className="muted">Original homes {item.previousOrders.join(', ')} share one gate.</p>}
+    {plate && plate === item.result?.plate && item.result.streetMarking && <p className="muted">Street label {item.result.streetMarking}</p>}
+    <details className="house-source-details"><summary>Outline and number evidence</summary>
     <BoundaryEvidence item={item} />
     {item.predictionVerification && <HouseVerification item={item} labels={labels} />}
-    {gate?.status === 'distinct' && <p className="muted">已从街景区分第 {gate.pairOrders.join('、')} 户的两个 gate。
-      {gateProof?.photoUrl && <a href={gateProof.photoUrl} target="_blank" rel="noreferrer">查看原图 ↗</a>}</p>}
-    {item.result?.sharedGateWith && gate?.status !== 'distinct' && <p className="muted">首拍和第 {item.result.sharedGateWith} 户取到了同一个 gate，户框归属待核。</p>}
-    {hint && <p className="muted">{hint.status === 'matched' ? `独立复读与线索 ${hint.expected} 一致` :
-      hint.status === 'different' ? `独立读到 ${hint.observed}，与你看到的 ${hint.expected} 不同` :
-        `复查后仍无法核实门牌 ${hint.expected}`}</p>}
-    <details className="entrance-record"><summary>入口位置与取景记录</summary>
+    {gate?.status === 'distinct' && <p className="muted">Street View shows separate gates for homes {gate.pairOrders.join(' and ')}.{' '}
+      {gateProof?.photoUrl && <a href={gateProof.photoUrl} target="_blank" rel="noreferrer">View original photo ↗</a>}</p>}
+    {item.result?.sharedGateWith && gate?.status !== 'distinct' && <p className="muted">The first photo and the photo for home {item.result.sharedGateWith} showed the same gate. The boundary needs review.</p>}
+    {hint && <p className="muted">{hint.status === 'matched' ? `Independent reading matches the clue ${hint.expected}` :
+      hint.status === 'different' ? `Independent reading found ${hint.observed}. You reported ${hint.expected}.` :
+        `The recheck could not verify number ${hint.expected}`}</p>}
+    <details className="entrance-record"><summary>Entrances and photo history</summary>
     <dl className="entrance-points">
-      <div><dt>临街院门</dt><dd>{localizePoint(item.effective?.surface === 'gate' ? primary : item.entrance?.gate)}</dd></div>
-      <div><dt>入户门</dt><dd>{localizePoint(item.effective?.surface === 'door' ? primary : item.entrance?.door)}</dd></div>
-      <div><dt>到达点</dt><dd>{item.effective?.entranceStatus === 'verified' ? '已核实' : primary ? '估算' : '待定位'}</dd></div>
+      <div><dt>Street gate</dt><dd>{localizePoint(item.effective?.surface === 'gate' ? primary : item.entrance?.gate)}</dd></div>
+      <div><dt>Front door</dt><dd>{localizePoint(item.effective?.surface === 'door' ? primary : item.entrance?.door)}</dd></div>
+      <div><dt>Arrival point</dt><dd>{item.effective?.entranceStatus === 'verified' ? 'Verified' : primary ? 'Estimated' : 'Location pending'}</dd></div>
     </dl>
     <CameraReflection item={item} />
     <AppliedCameraLessons item={item} />
     </details>
     </details>
-    {evidenceShots.length > 0 && <details className="shot-archive"><summary>全部取景 <span>{photos.length} 张原图</span></summary>
+    {evidenceShots.length > 0 && <details className="shot-archive"><summary>All photos <span>{photos.length} original photos</span></summary>
     <div className="shot-list">{evidenceShots.map(shot => {
       const hasRegion = shot.reading?.box &&
         (shot.reading.belongs || shot.reading.reason === 'wrong_house' || shot.reading.gatepostCheck);
@@ -549,8 +552,8 @@ function Inspector({ item, run, config, busy, editing, pin, road, disconnected, 
       const canCheck = finished(run) && config.google === 'ready' && shot.photoUrl && (hasRegion || checkWholeFrame);
       return <Photo key={shot.attempt} shot={shot} gate={gate} gateProof={gateProof} checkWholeFrame={checkWholeFrame}
         onOpen={openPhoto}
-        label={shot.role === 'exterior' && shot.attempt > 1 ? '补拍 · 整户外观' : config.roles[shot.role]}
-        trigger={labels[shot.trigger]} reason={labels[shot.reading?.reason] || labels[shot.state] || (shot.photoUrl ? '照片已保存' : '等待拍摄')}
+        label={shot.role === 'exterior' && shot.attempt > 1 ? 'Follow-up · Full facade' : config.roles[shot.role]}
+        trigger={labels[shot.trigger]} reason={labels[shot.reading?.reason] || labels[shot.state] || (shot.photoUrl ? 'Photo saved' : 'Waiting for photo')}
         zoomReason={labels[shot.reading?.zoom?.reason]} busy={busy} zooming={zooming === shot.attempt}
         onZoom={canCheck ? async () => {
           setZooming(shot.attempt);
@@ -558,32 +561,32 @@ function Inspector({ item, run, config, busy, editing, pin, road, disconnected, 
         } : undefined} />;
     })}</div></details>}
     <CameraSteps item={item} openPhoto={openPhoto} />
-    {item.evidenceUrl && <a className="evidence-text" href={item.evidenceUrl} target="_blank" rel="noreferrer">这户的证据页 ↗</a>}
+    {item.evidenceUrl && <a className="evidence-text" href={item.evidenceUrl} target="_blank" rel="noreferrer">Open this home's evidence ↗</a>}
     </details>
-    {(editable || action) && <details className="story-manage"><summary>{canReview || action ? '复核与修正' : '调整户框'}</summary>
-    {editable && <section className="story-outline-tools"><h3>户框</h3><div className="inline wrap outline-edits">
-      <button type="button" disabled={!editable} onClick={() => onTool('split')}>拆分</button>
-      <button type="button" disabled={!editable} onClick={() => onTool('merge')}>合并</button>
-      <button type="button" disabled={!editable} onClick={() => onTool('replace')}>重画户框</button>
+    {(editable || action) && <details className="story-manage"><summary>{canReview || action ? 'Review and correct' : 'Edit home outline'}</summary>
+    {editable && <section className="story-outline-tools"><h3>Home outline</h3><div className="inline wrap outline-edits">
+      <button type="button" disabled={!editable} onClick={() => onTool('split')}>Split</button>
+      <button type="button" disabled={!editable} onClick={() => onTool('merge')}>Merge</button>
+      <button type="button" disabled={!editable} onClick={() => onTool('replace')}>Redraw outline</button>
     </div></section>}
-    {(canReview || action) && <section className="story-tools"><h3>门牌复核</h3>
-    {!action && <div className="review-actions inline wrap" aria-label="人工复核">
+    {(canReview || action) && <section className="story-tools"><h3>Number review</h3>
+    {!action && <div className="review-actions inline wrap" aria-label="Manual review">
       {!item.result?.plate && config.google === 'ready' && <button type="button" onClick={() => {
         setLiteral(item.result?.hintCheck?.expected || ''); setAction('recheck');
-      }}>让 AI 复查</button>}
-      {plate && <button type="button" onClick={() => begin('correct')}>确认当前号码</button>}
-      {photos.length > 0 && <button type="button" onClick={() => begin('corrected')}>{item.result?.plate ? '读错' : '人工读号'}</button>}
-      {photos.length > 0 && <button type="button" onClick={() => begin('located')}>校正入口</button>}
-      <button type="button" onClick={() => begin('unreadable')}>无法确认号码</button>
-      <button type="button" onClick={() => begin('rejected')}>错户</button>
+      }}>Ask AI to recheck</button>}
+      {plate && <button type="button" onClick={() => begin('correct')}>Confirm this number</button>}
+      {photos.length > 0 && <button type="button" onClick={() => begin('corrected')}>{item.result?.plate ? 'Correct number' : 'Enter number manually'}</button>}
+      {photos.length > 0 && <button type="button" onClick={() => begin('located')}>Correct entrance</button>}
+      <button type="button" onClick={() => begin('unreadable')}>Number cannot be verified</button>
+      <button type="button" onClick={() => begin('rejected')}>Wrong home</button>
     </div>}
     {action === 'recheck' && <form className="review-form" onSubmit={async event => {
       event.preventDefault();
       if (await onRecheck(literal)) setAction('');
     }}>
-      <label>你看到的门牌（可选）<input maxLength="35" value={literal} onChange={e => setLiteral(e.target.value)} /></label>
-      <div className="inline"><button disabled={busy} className="primary">开始复查</button>
-        <button type="button" className="subtle" disabled={busy} onClick={() => setAction('')}>取消</button></div>
+      <label>House number you saw (optional)<input maxLength="35" value={literal} onChange={e => setLiteral(e.target.value)} /></label>
+      <div className="inline"><button disabled={busy} className="primary">Start recheck</button>
+        <button type="button" className="subtle" disabled={busy} onClick={() => setAction('')}>Cancel</button></div>
     </form>}
     {action && action !== 'recheck' && <form className="review-form" onSubmit={async event => {
       event.preventDefault();
@@ -591,34 +594,34 @@ function Inspector({ item, run, config, busy, editing, pin, road, disconnected, 
         surface, street, postcode, gateFreeConfirmed: gateFree, reason: negativeReason, reviewId: review?.id ?? null });
       if (ok) setAction('');
     }}>
-      {action === 'unreadable' && <label>原因<select aria-label="原因" value={negativeReason} onChange={e => setNegativeReason(e.target.value)}>
+      {action === 'unreadable' && <label>Reason<select aria-label="Reason" value={negativeReason} onChange={e => setNegativeReason(e.target.value)}>
         {unreadableReviewReasons.filter(key => labels[key]).map(key =>
           <option key={key} value={key}>{labels[key]}</option>)}
       </select></label>}
       {(action === 'corrected' || action === 'located') && <div className="inline wrap">
-        {action === 'corrected' && <label>门牌原文<input required maxLength="35" value={literal} onChange={e => setLiteral(e.target.value)} /></label>}
-        <label>对应照片<select required value={attempt} onChange={e => setAttempt(e.target.value)}>
-          {photos.map(shot => <option key={shot.attempt} value={shot.attempt}>第 {shot.attempt} 张</option>)}
+        {action === 'corrected' && <label>Number as written<input required maxLength="35" value={literal} onChange={e => setLiteral(e.target.value)} /></label>}
+        <label>Supporting photo<select required value={attempt} onChange={e => setAttempt(e.target.value)}>
+          {photos.map(shot => <option key={shot.attempt} value={shot.attempt}>Photo {shot.attempt}</option>)}
         </select></label>
       </div>}
       {['correct', 'corrected', 'located'].includes(action) && <>
         <div className="inline wrap">
-          <button type="button" disabled={busy} aria-pressed={editing === 'pin'} onClick={() => onTool('pin')}>在地图标注到达点</button>
-          <label className="sr-only" htmlFor="arrival-kind">入口类型</label>
+          <button type="button" disabled={busy} aria-pressed={editing === 'pin'} onClick={() => onTool('pin')}>Mark arrival point on map</button>
+          <label className="sr-only" htmlFor="arrival-kind">Entrance type</label>
           <select id="arrival-kind" value={surface} onChange={e => setSurface(e.target.value)}>
-            <option value="gate">临街 gate</option><option value="door">无院门的入户门</option>
+            <option value="gate">Street gate</option><option value="door">Front door without a gate</option>
           </select>
         </div>
         {pin && <p className="muted">{localizePoint(pin)}</p>}
-        {pin && surface === 'door' && <label><input type="checkbox" checked={gateFree} onChange={e => setGateFree(e.target.checked)} />已确认本户没有临街 gate</label>}
+        {pin && surface === 'door' && <label><input type="checkbox" checked={gateFree} onChange={e => setGateFree(e.target.checked)} />I checked that this home has no street gate</label>}
         {pin && run.source === 'google' && <div className="inline wrap">
-          <label>街名<input value={street} maxLength="120" onChange={e => setStreet(e.target.value)} /></label>
-          <label>邮编<input value={postcode} inputMode="numeric" maxLength="5" onChange={e => setPostcode(e.target.value)} /></label>
+          <label>Street name<input value={street} maxLength="120" onChange={e => setStreet(e.target.value)} /></label>
+          <label>Postcode<input value={postcode} inputMode="numeric" maxLength="5" onChange={e => setPostcode(e.target.value)} /></label>
         </div>}
       </>}
-      <label>备注<textarea value={note} maxLength="1000" onChange={e => setNote(e.target.value)} rows="2" /></label>
-      <div className="inline"><button disabled={busy || (action === 'located' && !pin) || (pin && surface === 'door' && !gateFree)} className="primary">保存复核</button>
-        <button type="button" disabled={busy} className="subtle" onClick={() => { setAction(''); onTool(null); }}>取消</button></div>
+      <label>Notes<textarea value={note} maxLength="1000" onChange={e => setNote(e.target.value)} rows="2" /></label>
+      <div className="inline"><button disabled={busy || (action === 'located' && !pin) || (pin && surface === 'door' && !gateFree)} className="primary">Save review</button>
+        <button type="button" disabled={busy} className="subtle" onClick={() => { setAction(''); onTool(null); }}>Cancel</button></div>
     </form>}
     </section>}
     </details>}
@@ -672,6 +675,7 @@ function Alamat() {
   const [info, setInfo] = useState('');
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
+  const [addressPlayback, setAddressPlayback] = useState(null);
   const [lookup, setLookup] = useState(null);
   const [focus, setFocus] = useState(null);
   const busy = working || starting;
@@ -684,6 +688,7 @@ function Alamat() {
   const editingOutline = tool === 'replace';
   const editingDividers = tool === 'dividers';
   const demoMode = config?.demo === true;
+  const demoExample = demoMode ? addressSurveyDemoFor(query) : null;
   const draftReplay = demoMode && replay?.requestId === draft?.requestId ? replay : null;
   const blocked = START_BLOCKS[GOOGLE_PAUSED ? 'google_paused' : config?.google];
   const labels = config?.reasons ?? {};
@@ -698,7 +703,7 @@ function Alamat() {
       return null;
     }
   }, [drawingRange, draft, vertices, runReferenceInput]);
-  const recordScope = showRecorded ? 'alamat' : previewInput ? (runId || 'selection') : null;
+  const recordScope = addressPlayback ? null : showRecorded ? 'alamat' : previewInput ? (runId || 'selection') : null;
   const recorded = useRecordedAlamats(recordScope, request);
   const knownPlates = useMemo(() => selectionConfirmations(recorded.records, previewInput?.selection, runId),
     [recorded.records, previewInput?.selection, runId]);
@@ -729,7 +734,7 @@ function Alamat() {
   const canReplay = demoMode && !analysis && outlines?.houses.length > 0;
   const hasOldOutlines = preview?.saved?.houses.length > 0 || preview?.saved?.gaps.length > 0;
   const draftSurveyAction = closedDraft && !previewCancelled && <button type="button" className={boundaryControl ? undefined : 'primary'} disabled={busy || GOOGLE_PAUSED}
-    onClick={() => startSurvey(draft)}>{starting ? '正在启动…' : hasOldOutlines || canReplay ? '重新调查' : '开始调查'}</button>;
+    onClick={() => startSurvey(draft)}>{starting ? 'Starting…' : hasOldOutlines || canReplay ? 'Rerun survey' : 'Start survey'}</button>;
 
   function historyRefresh(signal) {
     request('', undefined, signal).then(data => setHistory(data.surveys)).catch(() => {});
@@ -767,22 +772,22 @@ function Alamat() {
       if (wasActive) historyRefresh(signal);
       wasActive = false;
       if (data.houses.some(house => ['pending', 'running', 'retry'].includes(house.cameraReflectionStatus))) return 5000;
-    }, err => setLoadError(err.status >= 400 && err.status < 500 ? err.message : '暂时无法获取调查进度，正在重连。'));
+    }, err => setLoadError(err.status >= 400 && err.status < 500 ? err.message : 'Reconnecting to the survey service…'));
   }, [runId, busy, reconnected]);
 
   useEffect(() => {
     // A restored draft may have no in-memory outlines. Read its archive even if the
     // live service is slow or unavailable. Without a requestId this never starts a scan.
-    if (!previewInput?.requestId || saved || showRecorded) return undefined;
+    if (!previewInput?.requestId || saved || showRecorded || addressPlayback) return undefined;
     return watchSurveyRead(async signal => {
       const { selection, start } = previewInput;
       const result = await request('/outline-preview', { selection, start, census: true }, signal);
       if (!signal.aborted) setRestoredReferences({ input: previewInput, saved: result.saved });
     }, () => {});
-  }, [previewInput, saved, showRecorded]);
+  }, [previewInput, saved, showRecorded, addressPlayback]);
 
   useEffect(() => {
-    if (!previewInput || busy || showRecorded) return undefined;
+    if (!previewInput || busy || showRecorded || addressPlayback) return undefined;
     const controller = new AbortController();
     let stopFollowing;
     let timer;
@@ -834,7 +839,7 @@ function Alamat() {
       cancel();
       if (previewWatch.current === cancel) previewWatch.current = null;
     };
-  }, [previewInput, config?.google, demoMode, previewRetry, busy, reconnected, showRecorded]);
+  }, [previewInput, config?.google, demoMode, previewRetry, busy, reconnected, showRecorded, addressPlayback]);
 
   function urlFor(id, house = null) {
     const url = new URL(location.href);
@@ -1043,7 +1048,7 @@ function Alamat() {
     try {
       const change = await request(`/${run.id}/houses/${selectedItem.id}/reviews`, payload);
       setRun(change.run);
-      setInfo(CHECK_STATES[change.registry?.status] || '复核已保存。');
+      setInfo(CHECK_STATES[change.registry?.status] || 'Review saved.');
       resetEdit(null);
       return true;
     } catch (err) { setError(err.message); return false; }
@@ -1124,12 +1129,12 @@ function Alamat() {
     }
     if (drawingRange) {
       if (points.length > MAX_POLYGON_POINTS) {
-        setDrawError(`已达到 ${MAX_POLYGON_POINTS} 个角。请点起点闭合，或撤销末点。`);
+        setDrawError(`You have reached ${MAX_POLYGON_POINTS} points. Click the start to close the area or undo the last point.`);
         return;
       }
       const corner = points.at(-1);
       if (corner && points.slice(0, -1).some(point => point.lng === corner.lng && point.lat === corner.lat)) {
-        setDrawError('这个角已经点过了。请点下一个角。');
+        setDrawError('That point is already marked. Select a different point.');
         return;
       }
     }
@@ -1162,7 +1167,7 @@ function Alamat() {
   }
 
   useEffect(() => {
-    if (!tool || showRecorded) return undefined;
+    if (!tool || showRecorded || addressPlayback) return undefined;
     function onKey(event) {
       if (event.defaultPrevented || event.isComposing || event.target.closest?.('input, select, textarea, [contenteditable="true"]')) return;
       if (event.key === 'Escape' && (!busy || editingDividers)) resetEdit(null);
@@ -1175,19 +1180,25 @@ function Alamat() {
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [tool, vertices, busy, config, selected, showRecorded]);
+  }, [tool, vertices, busy, config, selected, showRecorded, addressPlayback]);
 
   async function search(event) {
     event.preventDefault();
     const address = query.trim();
     if (!address || busy) return;
+    if (demoExample) {
+      setAddressPlayback(previous => ({ example: demoExample, session: (previous?.session ?? 0) + 1 }));
+      return;
+    }
+    if (active) return;
+    setAddressPlayback(null);
     if (showRecorded) showAlamatMap(false);
     setBusy(true); setError(''); setInfo('');
     try {
       const match = await request('/address', { address, countryCode: 'MY' });
       if (GOOGLE_PAUSED) {
         setLookup({ address, point: match.entrance, verified: match.status === 'resolved' });
-        setInfo(match.status === 'resolved' ? '已找到正式地址库中的核实入口。' : '本地地址库未找到已核实入口。');
+        setInfo(match.status === 'resolved' ? 'Found a verified entrance in the address registry.' : 'The local registry has no verified entrance for this address.');
         return;
       }
       if (sessionDraft && analysis?.state !== 'outlined' && !previewCancelled) {
@@ -1207,7 +1218,7 @@ function Alamat() {
       } else setLookup({ address });
     } catch (err) {
       setLookup({ address });
-      setError(err.message || '暂时无法在地图定位，请用 Google Maps 打开该地址。');
+      setError(err.message || 'This address could not be located on the map. Try opening it in Google Maps.');
     }
     finally { setBusy(false); }
   }
@@ -1271,23 +1282,23 @@ function Alamat() {
     selected: item.id === recordId, confirmedPlate: ['confirmed', 'registered'].includes(item.kind) ? item.plate : null,
     predictedPlate: item.kind === 'predicted' ? item.plate : null, visiblePrefix: item.kind === 'partial' ? item.plate : null,
   })) : features, [recordedItems, recordId, features]);
-  let status = '选择范围';
-  if (run) status = verifying ? '核实推测门牌' : { outlined: '分户完成', paused: '已暂停', queued: '调查已排队', failed: '调查失败', cancelled: '分户已取消' }[run.state] ||
+  let status = 'Select a survey area';
+  if (run) status = verifying ? 'Verifying estimated numbers' : { outlined: 'Home outlines ready', paused: 'Paused', queued: 'Survey queued', failed: 'Survey failed', cancelled: 'Outline mapping canceled' }[run.state] ||
     ((run.phase === 'read' || run.phase === 'report') && ROUND_TITLES[run.readRound]) || PHASES[run.phase];
-  else if (runId) status = '读取调查';
-  else if (starting) status = '正在启动调查';
-  else if (drawingRange) status = '正在画范围';
-  else if (draftReplay?.data && !editingDividers) status = '街景和门牌回看';
-  else if (previewCancelled) status = '分户已取消';
-  else if (outlineReady) status = '分户完成';
-  else if (analysis?.state === 'paused') status = '分户已暂停';
-  else if (outlinePending) status = '自动分户';
-  else if (draft) status = '范围已选定';
+  else if (runId) status = 'Loading survey';
+  else if (starting) status = 'Starting the survey';
+  else if (drawingRange) status = 'Drawing the survey area';
+  else if (draftReplay?.data && !editingDividers) status = 'Street View and number replay';
+  else if (previewCancelled) status = 'Outline mapping canceled';
+  else if (outlineReady) status = 'Home outlines ready';
+  else if (analysis?.state === 'paused') status = 'Outline mapping paused';
+  else if (outlinePending) status = 'Mapping home outlines';
+  else if (draft) status = 'Survey area selected';
 
   const draftTimeline = !run && !runId && !draftReplay?.data && !drawingRange && !editingDividers && (scanning || (outlineReady && analysis));
   const showTimeline = Boolean(draftTimeline || (run && (run.state !== 'completed' || verifying)));
   const timelineDisconnected = Boolean(run ? loadError : preview?.disconnected);
-  const cancelLabel = tool ? '取消绘制' : runId ? '关闭当前调查' : outlineReady ? '关闭分户结果' : '取消选区';
+  const cancelLabel = tool ? 'Cancel drawing' : runId ? 'Close current survey' : outlineReady ? 'Close outline results' : 'Clear area';
 
   const inspectingHouse = Boolean(inspected && !inspected.issue && config);
   const historyPicker = (!demoMode || history.length > 0 || runId) && <SurveyHistory histories={history} current={runId}
@@ -1304,29 +1315,31 @@ function Alamat() {
           }} />;
   return <div className="survey-app">
     <header className="app-header">
-      <div className="brand"><span className="brand-icon" aria-hidden="true"><i /><i /><i /></span><b>alamat</b><span className="brand-caption">逐户调查{demoMode && ' · 演示'}</span></div>
+      <div className="brand"><span className="brand-icon" aria-hidden="true"><i /><i /><i /></span><b>alamat</b><span className="brand-caption">House survey{demoMode && ' · Demo'}</span></div>
       <form className="address-search" onSubmit={search}>
-        <label className="sr-only" htmlFor="address-query">搜索马来西亚地址</label>
-        <input id="address-query" placeholder="输入马来西亚地址或街名" value={query} maxLength="500" onChange={e => setQuery(e.target.value)} />
-        <button disabled={busy || !query.trim() || active} title="搜索地址">查找</button>
+        <label className="sr-only" htmlFor="address-query">Search for a Malaysian address</label>
+        <input id="address-query" placeholder="Enter a Malaysian address or street" value={query} maxLength="500" onChange={e => setQuery(e.target.value)} />
+        <button disabled={busy || !query.trim() || (active && !demoExample)} title="Search address">Search</button>
       </form>
       <span className="brand-caption">Google Maps · Street View</span>
     </header>
-    <main className={'workspace' + (run ? ' survey-workbench' : '')}>
-      <section className="map-card" aria-label="调查地图与画框">
+    {addressPlayback ? <AddressSurveyDemo key={addressPlayback.session} example={addressPlayback.example}
+      mapKey={mapKey} request={request} onClose={() => setAddressPlayback(null)} />
+    : <main className={'workspace' + (run ? ' survey-workbench' : '')}>
+      <section className="map-card" aria-label="Survey map and drawing tools">
         <div className={'map-toolbar' + (showRecorded ? ' recorded-toolbar' : '')}>
           <div className="inline">
             <button type="button" className="primary" disabled={!canDraw} aria-pressed={!showRecorded && drawingRange}
-              onClick={() => { if (showRecorded) showAlamatMap(false); if (!drawingRange) resetEdit('frame'); }}>画框</button>
-            <button type="button" aria-pressed={showRecorded} aria-controls="saved-alamats" title="查看已记录的户框和门牌"
+              onClick={() => { if (showRecorded) showAlamatMap(false); if (!drawingRange) resetEdit('frame'); }}>Draw area</button>
+            <button type="button" aria-pressed={showRecorded} aria-controls="saved-alamats" title="View saved home outlines and numbers"
               onClick={() => showAlamatMap(!showRecorded)}>Alamat</button>
           </div>
           {showRecorded && <div className="recorded-map-controls">
-            <label><input type="checkbox" checked={showRecordNumbers} onChange={event => setShowRecordNumbers(event.target.checked)} />显示门牌</label>
-            <button type="button" disabled={!mapReady || !recordedItems?.length} onClick={fitAllRecords}>显示全部户框</button>
+            <label><input type="checkbox" checked={showRecordNumbers} onChange={event => setShowRecordNumbers(event.target.checked)} />Show numbers</label>
+            <button type="button" disabled={!mapReady || !recordedItems?.length} onClick={fitAllRecords}>Fit all outlines</button>
           </div>}
           <button type="button" disabled={!mapReady} onClick={() => setBasemap(value => value === 'hybrid' ? 'roadmap' : 'hybrid')}>
-            {basemap === 'hybrid' ? '街道图' : '卫星图'}
+            {basemap === 'hybrid' ? 'Street map' : 'Satellite'}
           </button>
         </div>
         <HouseSurveyMap mapKey={mapKey} basemap={basemap}
@@ -1337,7 +1350,7 @@ function Alamat() {
           onVertices={addVertices} onPoint={where => { setPin(where); setTool(null); }} onSelect={showRecorded ? setRecordId : select}
           onFinish={() => finishArea(vertices)}>
           {!mapKey && !GOOGLE_PAUSED && <KeyForm onSave={key => { saveGoogleKey(key); needsGoogleReload(key) ? location.reload() : setMapKey(key); }} />}
-          {showRecorded ? <button type="button" className="map-cancel" aria-label="关闭 Alamat 地图" onClick={() => showAlamatMap(false)}>×</button> : <>
+          {showRecorded ? <button type="button" className="map-cancel" aria-label="Close Alamat map" onClick={() => showAlamatMap(false)}>×</button> : <>
           {(tool || ((draft || runId) && !starting)) && <button type="button" className="map-cancel" disabled={busy && !editingDividers}
             aria-label={cancelLabel} title={cancelLabel} onClick={() => {
               if (tool) {
@@ -1351,66 +1364,66 @@ function Alamat() {
             }}>
             <span aria-hidden="true">×</span>
           </button>}
-          {scanning && <div className="draw-controls frame-guide" aria-label="地图分户进度"><p className="draw-hint">
-            {scanning.state === 'paused' ? '分户已暂停' : scanning.state === 'failed' ? '分户已中断' : scanning.state === 'queued' ? '等待分户' : '正在分户'}
-            {Number.isInteger(scanning.partition?.roofReviews) ? ' · 正在核对屋顶与大门' : scanning.partition?.segments ? ` · 临街清点 ${scanning.partition.segments.done} / ${scanning.partition.segments.total} 段`
-              : ` · 卫星图 ${scanning.progress.tiles} / ${scanning.partition?.total ?? '…'} 张`}
+          {scanning && <div className="draw-controls frame-guide" aria-label="Outline mapping progress"><p className="draw-hint">
+            {scanning.state === 'paused' ? 'Outline mapping paused' : scanning.state === 'failed' ? 'Outline mapping interrupted' : scanning.state === 'queued' ? 'Waiting to map outlines' : 'Mapping home outlines'}
+            {Number.isInteger(scanning.partition?.roofReviews) ? ' · Matching roofs to gates' : scanning.partition?.segments ? ` · Street segments checked ${scanning.partition.segments.done} / ${scanning.partition.segments.total}`
+              : ` · Satellite images ${scanning.progress.tiles} / ${scanning.partition?.total ?? '…'}`}
           </p></div>}
           {drawingRange && <div className="draw-controls frame-guide">
-            <p className="draw-hint" role="status">已点 {vertices.length} 个角 · {vertices.length < 3 ? '沿边界点选，至少 3 个角' : '点回起点闭合'}</p>
-            {outlines?.houses.length > 0 && <p className="draw-hint">{outlines.houses.length} 个旧户框</p>}
+            <p className="draw-hint" role="status">Marked {vertices.length} points · {vertices.length < 3 ? 'Mark at least 3 points along the boundary' : 'Click the first point to close'}</p>
+            {outlines?.houses.length > 0 && <p className="draw-hint">{outlines.houses.length} saved outlines</p>}
             {drawError && <>
               <p className="draw-error" role="alert">{drawError}</p>
-              {vertices.length > 0 && <div className="draw-actions"><button type="button" onClick={() => addVertices(vertices.slice(0, -1))}>撤销末点</button></div>}
+              {vertices.length > 0 && <div className="draw-actions"><button type="button" onClick={() => addVertices(vertices.slice(0, -1))}>Undo last point</button></div>}
             </>}
           </div>}
-          {editingDividers && <div className="draw-controls" aria-label="手动画分界">
-            <p className="draw-hint" role="status">{busy ? '正在核对分界线'
-              : vertices.length ? '点分界线的另一端' : '在分界线的两端各点一次'}</p>
+          {editingDividers && <div className="draw-controls" aria-label="Draw dividers">
+            <p className="draw-hint" role="status">{busy ? 'Checking divider lines'
+              : vertices.length ? 'Click the other end of the divider' : 'Click both ends of the divider'}</p>
             {drawError && <p className="draw-error" role="alert">{drawError}</p>}
             <div className="draw-actions">
               {draft?.dividers?.length > 0 && <button type="button" disabled={busy}
-                onClick={() => saveDividers(draft.dividers.slice(0, -1))}>撤销上条分界</button>}
-              <button type="button" disabled={busy} className="primary" onClick={() => resetEdit(null)}>完成分界</button>
+                onClick={() => saveDividers(draft.dividers.slice(0, -1))}>Undo last divider</button>}
+              <button type="button" disabled={busy} className="primary" onClick={() => resetEdit(null)}>Finish dividers</button>
             </div>
           </div>}
-          {tool && !drawingRange && !editingDividers && <div className="draw-controls" aria-label="画框操作">
-            <p className="draw-hint" role="status">{navigating ? '可以平移或缩放地图，画好的点会保留。' : editingOutline
-              ? `${vertices.length} 个顶点 · ${vertices.length < 3 ? '沿边界点选，至少 3 点' : '点起点闭合，或拖动顶点调整'}`
+          {tool && !drawingRange && !editingDividers && <div className="draw-controls" aria-label="Drawing controls">
+            <p className="draw-hint" role="status">{navigating ? 'Pan or zoom the map. Your points are saved.' : editingOutline
+              ? `${vertices.length} points · ${vertices.length < 3 ? 'Mark at least 3 points along the boundary' : 'Click the first point to close, or drag points to adjust'}`
               : DRAW_GUIDE[tool]}</p>
             {drawError && <p className="draw-error" role="alert">{drawError}</p>}
             <div className="draw-actions">
               {editingOutline && <>
-                <button type="button" disabled={!vertices.length || busy} onClick={() => addVertices(vertices.slice(0, -1))}>撤销末点</button>
+                <button type="button" disabled={!vertices.length || busy} onClick={() => addVertices(vertices.slice(0, -1))}>Undo last point</button>
                 <button type="button" className="primary" disabled={vertices.length < 3 || busy}
-                  aria-keyshortcuts="Enter" onClick={() => finishArea(vertices)}>完成范围</button>
+                  aria-keyshortcuts="Enter" onClick={() => finishArea(vertices)}>Finish area</button>
               </>}
               {tool !== 'merge' && <button type="button" aria-pressed={navigating} onClick={() => setNavigating(value => !value)}>
-                {navigating ? '继续绘制' : '移动地图'}
+                {navigating ? 'Resume drawing' : 'Pan map'}
               </button>}
             </div>
           </div>}
           </>}
         </HouseSurveyMap>
         <div className="map-footer">
-          {showRecorded ? <span>点户框查看记录。虚线表示仍待核实的分界。</span> : <>
-          <span>{GOOGLE_PAUSED ? 'Google 调用已暂停，可查阅已保存的调查'
-            : (run?.roofSummary || analysis?.roofSummary) ? '绿点标大门 · 绿框已配对 · 黄虚线为候选屋顶'
-            : scanning ? '绿线圈定选区。绿点标出街景已拍到的大门。'
-            : features.some(item => item.savedOutlineRun) ? '户框沿用与本次大门逐一匹配的已存边界'
-            : run ? '绿线圈定选区 · 户框用于逐户取景'
+          {showRecorded ? <span>Select a home outline to view its record. Dashed lines mark boundaries that still need verification.</span> : <>
+          <span>{GOOGLE_PAUSED ? 'Google Maps requests are paused. Saved surveys are available.'
+            : (run?.roofSummary || analysis?.roofSummary) ? 'Green dots mark gates. Green outlines show matched roofs. Dashed yellow outlines show possible roofs.'
+            : scanning ? 'The green line marks the area. Green dots mark gates seen in Street View.'
+            : features.some(item => item.savedOutlineRun) ? 'Saved outlines are matched to gates from this survey.'
+            : run ? 'The green line marks the area. The outlines guide photo capture.'
             : demoMode ? (demoPreview && draft && !drawingRange
-              ? '绿线圈定选区 · 橙框标记需复核的区段'
-              : '演示 · 闭合选区后查看户框和待核范围')
-            : config?.google === 'authorization_pending' ? 'Google 地图可查看 · 自动分户和拍照暂未启用' : '圈选你要调查的临街房屋。'}</span>
-          {savedHouseCount > 0 && <span className="map-plate-key saved-boundary-key"><i aria-hidden="true" />已有记录 {savedHouseCount} 户</span>}
-          {scanning && features.some(item => item.provisional && !item.issue) && <span className="map-plate-key satellite-boundary-key"><i aria-hidden="true" />卫星候选</span>}
-          {features.some(item => item.confirmedPlate) && <span className="map-plate-key"><i aria-hidden="true" />已确认门牌</span>}
-          {features.some(item => item.visiblePrefix) && <span className="map-plate-key partial"><b aria-hidden="true">…</b>部分读清</span>}
-          {features.some(item => item.predictedPlate) && <span className="map-plate-key"><b aria-hidden="true">≈</b>推测门牌</span>}
-          {run?.parentId && <button type="button" className="subtle" disabled={busy} onClick={() => openSurvey(run.parentId)}>查看修正前调查</button>}
-          {run?.revisions?.map((id, index) => <button type="button" className="subtle" key={id} disabled={busy} onClick={() => openSurvey(id)}>修正调查 {index + 1}</button>)}
-          {lookup && <a href={googleLink(lookup.address)} target="_blank" rel="noreferrer">{lookup.verified ? '已核实入口' : '在 Google Maps 查看'} ↗</a>}
+              ? 'The green line marks the area. Orange outlines need review.'
+              : 'Demo · Close the area to see home outlines and sections to review.')
+            : config?.google === 'authorization_pending' ? 'Google Maps is available. Outline mapping and photo capture are disabled.' : 'Draw around the homes you want to survey.'}</span>
+          {savedHouseCount > 0 && <span className="map-plate-key saved-boundary-key"><i aria-hidden="true" />Saved home outlines · {savedHouseCount}</span>}
+          {scanning && features.some(item => item.provisional && !item.issue) && <span className="map-plate-key satellite-boundary-key"><i aria-hidden="true" />Satellite candidates</span>}
+          {features.some(item => item.confirmedPlate) && <span className="map-plate-key"><i aria-hidden="true" />Verified number</span>}
+          {features.some(item => item.visiblePrefix) && <span className="map-plate-key partial"><b aria-hidden="true">…</b>Partial number</span>}
+          {features.some(item => item.predictedPlate) && <span className="map-plate-key"><b aria-hidden="true">≈</b>Estimated number</span>}
+          {run?.parentId && <button type="button" className="subtle" disabled={busy} onClick={() => openSurvey(run.parentId)}>View survey before corrections</button>}
+          {run?.revisions?.map((id, index) => <button type="button" className="subtle" key={id} disabled={busy} onClick={() => openSurvey(id)}>Survey revision {index + 1}</button>)}
+          {lookup && <a href={googleLink(lookup.address)} target="_blank" rel="noreferrer">{lookup.verified ? 'Verified entrance' : 'View in Google Maps'} ↗</a>}
           </>}
         </div>
       </section>
@@ -1425,25 +1438,25 @@ function Alamat() {
           setFocus(null);
           urlFor(item.runId, item.houseId);
         }} />}
-      <aside hidden={showRecorded} className={run ? 'survey-panel run-panel' : 'survey-panel'} data-inspecting={Boolean(selectedItem && config && !tool)} data-story={inspectingHouse} data-live={showTimeline} data-map-peek={Boolean(inspectingHouse && focus?.fromStory)} aria-label="逐户调查结果">
+      <aside hidden={showRecorded} className={run ? 'survey-panel run-panel' : 'survey-panel'} data-inspecting={Boolean(selectedItem && config && !tool)} data-story={inspectingHouse} data-live={showTimeline} data-map-peek={Boolean(inspectingHouse && focus?.fromStory)} aria-label="Survey results">
         {!inspectingHouse && <div className="panel-heading"><div>
-          {!run && !showTimeline && <p className="eyebrow">{demoMode && !runId ? '演示' : '调查结果'}</p>}
-          <h1>{showTimeline ? 'AI 调查进度' : run ? '门牌调查结果' : status}</h1></div>
+          {!run && !showTimeline && <p className="eyebrow">{demoMode && !runId ? 'Demo' : 'Survey results'}</p>}
+          <h1>{showTimeline ? 'AI survey progress' : run ? 'House number results' : status}</h1></div>
           {historyPicker}
         </div>}
         {run && !inspectingHouse && !showTimeline && <SurveyContext run={run} status={status} />}
-        {selectedRecord && <p className="progress-line" role="status">{selectedRecord.confirmedPlate ? `已存门牌 ${selectedRecord.confirmedPlate}` : '已有户框记录'}
-          {selectedRecord.recordRun && <a href={`/survey-evidence/${selectedRecord.recordRun}/houses/${selectedRecord.houseId}.html`} target="_blank" rel="noreferrer"> 查看原调查证据 ↗</a>}</p>}
+        {selectedRecord && <p className="progress-line" role="status">{selectedRecord.confirmedPlate ? `Saved number ${selectedRecord.confirmedPlate}` : 'Saved home outline'}
+          {selectedRecord.recordRun && <a href={`/survey-evidence/${selectedRecord.recordRun}/houses/${selectedRecord.houseId}.html`} target="_blank" rel="noreferrer"> View original survey evidence ↗</a>}</p>}
         {runId && sessionDraft && !inspectingHouse && <button type="button" className="subtle" disabled={busy} onClick={returnToDraft}>
-          返回分户选区
+          Back to survey area
         </button>}
         {error && <p className="service-message error" role="alert">{error}</p>}
         {(loadError || serviceError) && !(showTimeline && timelineDisconnected) && <p className="service-message error" role="alert">{loadError || serviceError}</p>}
         {info && <p className="service-message" role="status">{info}</p>}
         {run?.problem && <p className="service-message error" role="alert">{run.problem.message}</p>}
-        {starting ? <div className="start-message" role="status"><strong>正在联系调查服务</strong></div>
+        {starting ? <div className="start-message" role="status"><strong>Connecting to the survey service</strong></div>
           : blocked && (closedDraft || ((finished(run) || savedBoundaryView) && startBlocked)) ? <div className="start-message blocked" role="status">
-            <strong>{startBlocked ? '调查未启动' : blocked[0]}</strong><p>{blocked[1]}</p>
+            <strong>{startBlocked ? 'Survey has not started' : blocked[0]}</strong><p>{blocked[1]}</p>
           </div> : null}
         {inspectingHouse && inspector}
         {savedBoundaryView && !inspectingHouse ? <>
@@ -1453,82 +1466,82 @@ function Alamat() {
           : run ? <HouseSurveyResults key={run.id} run={displayRun} model={config?.model} selected={selectedItem?.id} selectedBoundary={selectedBoundary} merging={tool === 'merge'}
           active={active} verifying={verifying} busy={busy} starting={starting} googleReady={config?.google === 'ready'}
           storyContext={inspectingHouse && <>{historyPicker}
-            {sessionDraft && <button type="button" className="subtle" disabled={busy} onClick={returnToDraft}>返回分户选区</button>}
+            {sessionDraft && <button type="button" className="subtle" disabled={busy} onClick={returnToDraft}>Back to survey area</button>}
             {savedBoundaryView && <PreviewStart run={run} starting={starting} onStart={startSurvey} />}</>}
           googlePaused={GOOGLE_PAUSED} labels={labels} disconnected={timelineDisconnected} showTimeline={showTimeline} onControl={control}
-          onVerify={verifyPredictions} onRerun={() => startSurvey(run)} onSelect={select} /> : runId ? (!loadError && <p className="progress-line" role="status">正在读取调查进度。</p>) : drawingRange ? null
+          onVerify={verifyPredictions} onRerun={() => startSurvey(run)} onSelect={select} /> : runId ? (!loadError && <p className="progress-line" role="status">Loading survey progress…</p>) : drawingRange ? null
           : draftReplay?.data && !editingDividers ? <StreetReplay houses={draftReplay.data.houses} selected={selected}
             canRecheckStreet={config?.google === 'ready'} surveyAction={draftSurveyAction} onSelect={select} onSave={saveReplayHouse}
             onClose={() => { setReplay(null); setSelected(null); }} />
-          : draft ? <section className="draft-summary" aria-label="已保存的调查选区">
+          : draft ? <section className="draft-summary" aria-label="Saved survey area">
           {draftTimeline && <SurveyTimeline run={draftTimeline} disconnected={timelineDisconnected} />}
           <div className={draftTimeline ? 'timeline-controls' : 'draft-tools'}>
             {!editingDividers && <div className="inline wrap draft-actions">
               {boundaryControl && !blocked && <button type="button" className="primary"
-                disabled={busy} onClick={() => controlBoundary(boundaryControl)}>{boundaryControl === 'pause' ? '暂停分户' : '继续分户'}</button>}
+                disabled={busy} onClick={() => controlBoundary(boundaryControl)}>{boundaryControl === 'pause' ? 'Pause outline mapping' : 'Resume outline mapping'}</button>}
               {outlineReady && analysis.houses.length > 0 ? <button type="button" className="primary" disabled={busy || GOOGLE_PAUSED}
-                onClick={() => startSurvey(draft)}>{starting ? '正在启动…' : '开始逐户查门牌'}</button> : draftSurveyAction}
+                onClick={() => startSurvey(draft)}>{starting ? 'Starting…' : 'Find house numbers'}</button> : draftSurveyAction}
               {canReplay && <button type="button" disabled={busy || draftReplay?.loading}
-                onClick={openStreetReplay}>{draftReplay?.loading ? '正在读取历史记录' : '查看街景和门牌'}</button>}
+                onClick={openStreetReplay}>{draftReplay?.loading ? 'Loading archived records…' : 'View Street View and numbers'}</button>}
               {canDivide && <button type="button" disabled={!canDraw}
-                onClick={() => resetEdit('dividers')}>{manualPreview ? '继续画分界' : '手动画分界'}</button>}
+                onClick={() => resetEdit('dividers')}>{manualPreview ? 'Continue drawing dividers' : 'Draw dividers'}</button>}
               {previewIssue && !boundaryControl && !blocked && !previewCancelled && <button type="button" disabled={busy}
-                onClick={() => setPreviewRetry(count => count + 1)}>重试分户</button>}
+                onClick={() => setPreviewRetry(count => count + 1)}>Retry outline mapping</button>}
             </div>}
             <details className="run-process draft-area-details">
-              <summary>选区详情</summary>
+              <summary>Area details</summary>
               <dl className="draft-details">
-                <div><dt>选区顶点</dt><dd>{draft.selection.coordinates[0].length - 1}</dd></div>
-                <div><dt>起笔点</dt><dd>{localizePoint(draft.start)}</dd></div>
+                <div><dt>Boundary points</dt><dd>{draft.selection.coordinates[0].length - 1}</dd></div>
+                <div><dt>Starting point</dt><dd>{localizePoint(draft.start)}</dd></div>
               </dl>
             </details>
           </div>
           <div className="outline-summary" role="status">
-            {demoPreview ? <strong>逐户边界尚未补齐</strong>
-              : manualPreview ? <strong>手动分界 · {outlines.houses.length} 个区段</strong>
+            {demoPreview ? <strong>Some home boundaries need review</strong>
+              : manualPreview ? <strong>Manual dividers · {outlines.houses.length} segments</strong>
               : outlines?.houses.length > 0
-              ? outlineReady ? null : <strong>旧调查边界 · {outlines.houses.length} 个候选</strong>
+              ? outlineReady ? null : <strong>Saved survey outlines · {outlines.houses.length} candidates</strong>
               : outlineReady ? null
-              : reviewRequired ? <strong>这排的分界有误，实际户数待确认</strong>
-              : !scanning && preview?.saved && !outlinePending ? <p>这个范围内暂无旧调查边界。</p> : null}
-            {!demoPreview && !outlines?.roofSummary && outlines?.gaps.length > 0 && (!reviewRequired || outlines.gaps.length > 1) && <p>{outlines.gaps.length} 个橙色区段待确认</p>}
+              : reviewRequired ? <strong>This row's outlines need review to establish the number of homes.</strong>
+              : !scanning && preview?.saved && !outlinePending ? <p>No archived outlines in this area.</p> : null}
+            {!demoPreview && !outlines?.roofSummary && outlines?.gaps.length > 0 && (!reviewRequired || outlines.gaps.length > 1) && <p>{outlines.gaps.length} orange segments need review</p>}
             {demoPreview && <>
-              <p>{outlines.archiveCount > 0 ? `找到 ${outlines.archiveCount} 个旧户框。` : '暂无旧户框。'} 绿线内的空白处也可能有房屋。</p>
-              {outlines.gaps.length > 0 && <p>橙框标出 {outlines.gaps.length} 处需复核的轮廓。</p>}
+              <p>{outlines.archiveCount > 0 ? `Found ${outlines.archiveCount} archived home outlines.` : 'No archived outlines found.'} There may be homes in gaps inside the green boundary.</p>
+              {outlines.gaps.length > 0 && <p>Orange outlines mark {outlines.gaps.length} areas to review.</p>}
               {outlines.roofCount > 0 && <label className="roof-reference-toggle">
                 <input type="checkbox" checked={showRoofReferences} onChange={event => setShowRoofReferences(event.target.checked)} />
-                显示屋顶参考（{outlines.roofCount} 个）
+                Show roof references ({outlines.roofCount})
               </label>}
-              {outlines.coverage === 'partial' && <p>选区有一部分超出演示数据覆盖范围。</p>}
-              {hasRoofGuides && <p>屋顶参考用于定位建筑。<a href="https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons" target="_blank" rel="noreferrer">{outlines.attribution}</a></p>}
+              {outlines.coverage === 'partial' && <p>The demo data covers only part of this area.</p>}
+              {hasRoofGuides && <p>Roof references show where buildings are located. <a href="https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons" target="_blank" rel="noreferrer">{outlines.attribution}</a></p>}
             </>}
-            {demoMode && !draft.census && preview?.saved && !preview.demo && !preview.analysis && <p>演示建筑数据覆盖 Taman Desa Temiang。</p>}
-            {archivedPreview && outlines.houses.length > 0 && <p>这里显示的是已保存的部分边界。空白处目前没有可用的逐户框。</p>}
+            {demoMode && !draft.census && preview?.saved && !preview.demo && !preview.analysis && <p>The demo building data covers Taman Desa Temiang.</p>}
+            {archivedPreview && outlines.houses.length > 0 && <p>The map shows the saved outlines available for this area.</p>}
             {archivedPreview && outlines.streets?.length > 0 && <details className="outline-coverage">
-              <summary>{outlines.streets.length} 条路有旧户框记录</summary>
-              <p>{outlines.streets.toSorted((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true })).join('、')}</p>
+              <summary>{outlines.streets.length} streets with archived outlines</summary>
+              <p>{outlines.streets.toSorted((a, b) => a.localeCompare(b, 'en-MY', { numeric: true })).join(', ')}</p>
             </details>}
-            {selectedGap && <p role="status">{selectedGap.reason || '这个区段的街景证据还不足以划出独立户框。'}</p>}
-            {selectedOutline ? <p><strong>{selectedOutline.manual ? '已选区段' : '已选户序'} {selectedOutline.order}
-              {selectedOutline.confirmedPlate && ` · 门牌 ${selectedOutline.confirmedPlate}`}</strong></p>
-              : !selectedGap && outlines?.houses.length > 0 && !editingDividers && <p>放大地图或点单个框查看{manualPreview ? '区段编号' : '户序'}。</p>}
+            {selectedGap && <p role="status">{selectedGap.reason || 'Street View evidence is insufficient to map separate homes here.'}</p>}
+            {selectedOutline ? <p><strong>{selectedOutline.manual ? 'Selected segment' : 'Selected home'} {selectedOutline.order}
+              {selectedOutline.confirmedPlate && ` · No. ${selectedOutline.confirmedPlate}`}</strong></p>
+              : !selectedGap && outlines?.houses.length > 0 && !editingDividers && <p>Zoom in or select an outline to see its {manualPreview ? 'segment number' : 'home order in the survey'}.</p>}
             <BoundaryEvidence item={selectedOutline} />
-            {outlineReady && <a className="subtle" href={'?survey=' + analysis.id}>打开已保存的分户结果 ↗</a>}
-            {frontageReview.length > 0 && <p className="frontage-review">第 {frontageReview.map(house => house.order).join('、')} 户已补齐临街边界，待复核。</p>}
+            {outlineReady && <a className="subtle" href={'?survey=' + analysis.id}>Open the saved home outlines ↗</a>}
+            {frontageReview.length > 0 && <p className="frontage-review">Review the updated street-facing boundaries for {frontageReview.length === 1 ? 'home' : 'homes'} {frontageReview.map(house => house.order).join(', ')}.</p>}
             <BoundaryEvidence item={selectedBoundary} />
             {selectedBoundary?.issue && <p>{selectedBoundary.reason || labels[selectedBoundary.issue]}</p>}
-            {!scanning && !preview && <p>正在读取逐户边界。</p>}
+            {!scanning && !preview && <p>Loading home outlines…</p>}
           </div>
           {previewIssue && !timelineDisconnected && <p className="service-message error" role="alert">{previewIssue}</p>}
           {draftReplay?.error && <p className="service-message error" role="alert">{draftReplay.error}</p>}
         </section> : <div className="getting-started">
-          <h2>点「画框」，沿边点选，点回起点闭合</h2>
-          <p>{config?.google === 'ready' ? '闭合后沿街清点大门，逐段显示户框。点一户可看分界依据。' : '闭合后显示选区内已有的户框和待核范围。'}</p>
-          {lookup && <p>{lookup.verified ? '已找到正式地址库中的核实入口。' : '查看搜索位置，在地图上圈选附近的房屋。'}</p>}
+          <h2>Select Draw area and click around the homes</h2>
+          <p>{config?.google === 'ready' ? 'Click the first point to close the area. Gates and outlines will appear as they are checked. Select a home to see the evidence.' : 'Click the first point to close the area and see the saved outlines.'}</p>
+          {lookup && <p>{lookup.verified ? 'Found a verified entrance in the address registry.' : 'Draw an area around the homes near the search result.'}</p>}
         </div>}
         {!inspectingHouse && inspector}
       </aside>
-    </main>
+    </main>}
   </div>;
 }
 

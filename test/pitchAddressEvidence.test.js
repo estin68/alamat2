@@ -20,8 +20,8 @@ test('rejects the conflicting map candidate and issues the selected gate only af
   assert.match(address.code, /^ALM-/);
   assert.deepEqual(engine.confirm(result.evidenceId, 'east'), address);
   assert.equal(engine.delivery(address.code, 'door'), null);
-  assert.match(engine.delivery(address.ref, 'door').handoff, /在门外交收/);
-  assert.match(engine.delivery(address.ref, 'meeting').handoff, /路口交收/);
+  assert.match(engine.delivery(address.ref, 'door').handoff, /Meet outside/);
+  assert.match(engine.delivery(address.ref, 'meeting').handoff, /Meet the resident at the junction/);
 });
 
 test('missing, unreadable, and duplicate matches never produce a confirmable address', () => {
@@ -45,5 +45,5 @@ test('a different order can select the other gate', () => {
   const result = engine.investigate('26', bothGates);
   assert.equal(result.candidateId, 'west');
   const address = engine.confirm(result.evidenceId, 'west');
-  assert.match(engine.delivery(address.ref, 'door').handoff, /找深绿铁门旁的红棕色铁门/);
+  assert.match(engine.delivery(address.ref, 'door').handoff, /red-brown metal gate beside the dark green gate/);
 });

@@ -27,7 +27,7 @@ def points(value, minimum, maximum):
         or not (-180 <= pair[0] <= 180 and -90 <= pair[1] <= 90)
         for pair in value
     ):
-        raise PartitionError("分界坐标无效，请重新绘制。")
+        raise PartitionError("Invalid divider coordinates. Draw the divider again.")
     return value
 
 
@@ -35,16 +35,16 @@ def edge_crossing(line, row):
     start, end = Point(line[0]), Point(line[-1])
     edge = row.boundary
     if max(edge.distance(start), edge.distance(end)) > SNAP_METERS:
-        raise PartitionError("请把分界线两端放到房排外缘附近。")
+        raise PartitionError("Place both ends of the divider near the outer edges of the row.")
     vertices = [nearest_points(edge, start)[0].coords[0], *line[1:-1], nearest_points(edge, end)[0].coords[0]]
     cut = LineString(vertices)
     if not cut.is_simple or cut.length < 2 or not row.buffer(.01).covers(cut):
-        raise PartitionError("分界线必须从一侧外缘穿到另一侧，并留在房排里。")
+        raise PartitionError("Keep the divider inside the row and connect its two outer edges.")
 
     def extend(a, b):
         length = Point(a).distance(Point(b))
         if length < .1:
-            raise PartitionError("分界线上的点太近，请移开一点。")
+            raise PartitionError("Two divider points are too close together. Move one slightly.")
         return tuple(first + .1 * (first - second) / length for first, second in zip(a, b, strict=True))
 
     return LineString([extend(vertices[0], vertices[1]), *vertices[1:-1],
@@ -54,7 +54,7 @@ def edge_crossing(line, row):
 def partition(vertices, dividers, boundary):
     outline = Polygon(points(vertices, 3, 1000))
     if outline.is_empty or not outline.is_valid or not boundary.buffer(1e-10).covers(outline):
-        raise PartitionError("请在红线内沿一排房子的外缘画出有效范围。")
+        raise PartitionError("Draw an area along the outer edges of one row of homes inside the red boundary.")
     _, project, coordinate, _ = project_road(MultiLineString([outline.exterior]), [])
 
     def project_shape(geometry):
@@ -65,7 +65,7 @@ def partition(vertices, dividers, boundary):
         return origin["lng"] + x * (unit["lng"] - origin["lng"]), origin["lat"] + y * (unit["lat"] - origin["lat"])
 
     if not isinstance(dividers, list) or not 1 <= len(dividers) <= 100:
-        raise PartitionError("请至少画一条有效分界线。")
+        raise PartitionError("Draw at least one valid divider.")
     row = project_shape(outline)
     parts = [row]
     cuts = []
@@ -73,16 +73,16 @@ def partition(vertices, dividers, boundary):
         line = project_shape(LineString(points(coordinates, 2, 64)))
         cut = edge_crossing(list(line.coords), row)
         if any(cut.intersects(previous) for previous in cuts):
-            raise PartitionError("分界线相交了，请沿相邻两户的共用分界调整。")
+            raise PartitionError("The dividers cross. Adjust them along the shared boundaries between homes.")
         try:
             divided = [piece for part in parts for piece in split(part, cut).geoms]
         except ValueError:
-            raise PartitionError("请将分界线移到房排内部。") from None
+            raise PartitionError("Move the divider inside the row of homes.") from None
         if len(divided) != len(parts) + 1 or any(piece.area < MIN_HOUSE_AREA for piece in divided):
-            raise PartitionError("这条线无法分出一个完整户位，请调整两端或折点。")
+            raise PartitionError("This line does not create a complete home outline. Adjust its ends or corners.")
         parts, cuts = divided, [*cuts, cut]
     if not coverage_is_valid(parts) or row.symmetric_difference(unary_union(parts)).area > .01:
-        raise PartitionError("分界后出现重叠或空隙，请调整分界线。")
+        raise PartitionError("The dividers create overlaps or gaps. Adjust them.")
     axis = max(zip(row.minimum_rotated_rectangle.exterior.coords, row.minimum_rotated_rectangle.exterior.coords[1:]),
                key=lambda edge: Point(edge[0]).distance(Point(edge[1])))
     baseline = LineString(axis)
@@ -104,25 +104,25 @@ def saved_partitions(path, street=None):
 
 def partition_request(payload, path, boundary, roads, protected):
     if not isinstance(payload, dict) or payload.get("operation") not in ("preview", "save"):
-        raise PartitionError("请选择预览或保存分界。")
+        raise PartitionError("Choose Preview or Save.")
     vertices, dividers, street = (payload.get(key) for key in ("vertices", "dividers", "street"))
     if street is not None and (not isinstance(street, str) or street not in roads):
-        raise PartitionError("街道已变更，请重新搜索。")
+        raise PartitionError("The street changed. Search again.")
     outline, parts = partition(vertices, dividers, boundary)
     if payload["operation"] == "preview":
         return {"parts": parts}
     try:
         identity = str(UUID(payload.get("id")))
     except (ValueError, AttributeError, TypeError):
-        raise PartitionError("分界记录无效，请重新绘制。") from None
+        raise PartitionError("Invalid divider record. Draw the dividers again.") from None
     revision = payload.get("revision")
     if type(revision) is not int or not 0 <= revision < 2**31:
-        raise PartitionError("分界记录无效，请重新搜索。")
+        raise PartitionError("Invalid divider record. Search again.")
     geometry = shape(outline)
     if street and min(geometry.distance(shape(item["geometry"])) for item in roads[street]) * 111_320 > 30:
-        raise PartitionError("这排房屋离当前街道太远，请先搜索对应街道。")
+        raise PartitionError("This row is too far from the selected street. Search for the matching street.")
     if any(geometry.intersection(footprint).area * 111_320 ** 2 > .5 for footprint in protected()):
-        raise PartitionError("请避开已核对的房屋轮廓，再保存分界。")
+        raise PartitionError("Keep new dividers clear of verified outlines before saving.")
     data = {"id": identity, "revision": revision + 1, "street": street,
             "outline": outline, "vertices": vertices, "dividers": dividers, "parts": parts}
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -132,11 +132,11 @@ def partition_request(payload, path, boundary, roads, protected):
         for old_id, old_revision, raw in db.execute("SELECT id, revision, data FROM frontage_partitions"):
             if old_id == identity:
                 if old_revision != revision:
-                    raise PartitionError("这排分界已被修改，请重新搜索后再编辑。")
+                    raise PartitionError("The dividers changed. Search again before editing them.")
             elif geometry.intersection(shape(json.loads(raw)["outline"])).area * 111_320 ** 2 > .5:
-                raise PartitionError("范围和另一排已保存的分界重叠，请调整外框。")
+                raise PartitionError("This area overlaps another saved row. Adjust its outline.")
         if revision and not db.execute("SELECT 1 FROM frontage_partitions WHERE id=?", (identity,)).fetchone():
-            raise PartitionError("分界记录已变更，请重新搜索。")
+            raise PartitionError("The saved divider record changed. Search again.")
         db.execute("""INSERT INTO frontage_partitions VALUES (?, ?, ?, ?)
                    ON CONFLICT(id) DO UPDATE SET street=excluded.street, revision=excluded.revision, data=excluded.data""",
                    (identity, street, revision + 1, json.dumps(data)))

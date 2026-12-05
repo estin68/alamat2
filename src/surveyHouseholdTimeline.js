@@ -19,14 +19,14 @@ export function householdTimeline(house, run, labels = {}, disconnected = false)
   const roof = house.boundaryStatus;
   const outline = 'mapGeometry' in house ? house.mapGeometry : house.geometry;
   const inspectedRoof = Boolean(roof || outline);
-  let roofText = '等待查看这户的卫星图。';
-  if (roof === 'gate_only') roofText = /转角|角落/.test(boundary?.cue || '') ? '转角处的屋顶归属仍待核对。' : '这处屋顶的归属仍待核对。';
-  else if (roof === 'roof_matched') roofText = '街景中的大门与这处屋顶已对上。';
-  else if (inspectedRoof) roofText = '地图上已标出这户的调查范围。';
+  let roofText = 'Waiting for satellite imagery for this home.';
+  if (roof === 'gate_only') roofText = /\bcorner\b|转角|角落/i.test(boundary?.cue || '') ? "The corner home's roof boundary still needs review." : 'The roof boundary still needs review.';
+  else if (roof === 'roof_matched') roofText = 'The gate in Street View matches this roof.';
+  else if (inspectedRoof) roofText = 'The map shows the area surveyed for this home.';
 
   const photoConfirmed = run.source === 'google' && house.result?.ownershipVerified && house.result?.readsAgreed;
-  const source = house.savedConfirmation && reason === 'saved_confirmation' ? '已有记录确认'
-    : house.reviews?.findLast(review => review.action !== 'located')?.action?.startsWith('correct') ? '人工确认' : photoConfirmed ? '街景已确认' : '已确认';
+  const source = house.savedConfirmation && reason === 'saved_confirmation' ? 'Verified from a saved record'
+    : house.reviews?.findLast(review => review.action !== 'located')?.action?.startsWith('correct') ? 'Manually verified' : photoConfirmed ? 'Verified in Street View' : 'Verified';
   const state = predictionBatchStatus(run.predictionVerification, run.state);
   const live = run.state === 'running' && ['capture', 'read'].includes(run.phase) && !disconnected && !run.problem?.retryAt &&
     !['queued', 'running', 'paused', 'failed'].includes(state) && run.cameraActivity?.houseId === house.id
@@ -34,22 +34,22 @@ export function householdTimeline(house, run, labels = {}, disconnected = false)
   const activity = live?.title;
   const activeStep = activity ? (run.phase === 'read' ? 'plate' : 'gate') : null;
   const recentReason = reason || house.gateResult?.reason;
-  let plateText = kind === 'pending' ? '等待识别门牌。' : '街景里还没有可核实的门牌。';
-  if (recentReason === 'wrong_house') plateText = '照片中的号码可能属于隔壁，仍待核实。';
+  let plateText = kind === 'pending' ? 'Waiting to read the number.' : 'No verifiable number found in Street View.';
+  if (recentReason === 'wrong_house') plateText = 'This number may belong to a neighboring home.';
   else if (kind !== 'pending' && labels[recentReason]) plateText = labels[recentReason];
   if (kind === 'confirmed') plateText = source;
-  if (kind === 'partial') plateText = '部分读清，完整门牌仍待核实。';
-  if (kind === 'predicted') plateText = '按同排已确认的门牌推算，仍待街景核实。';
+  if (kind === 'partial') plateText = 'Some characters are legible. The full number still needs verification.';
+  if (kind === 'predicted') plateText = 'Estimated from verified numbers along the row. Street View verification is pending.';
   const ownProgress = Boolean(house.readDone || plate || kind === 'unresolved');
   return {
-    roof: { title: '查看卫星图', text: roofText, state: inspectedRoof ? 'done' : 'waiting' },
-    gate: { title: gateFree ? '定位入户门' : '定位临街大门',
-      text: entrance ? (gateFree ? '已找到这户的入户门。' : '已找到这户的大门。')
+    roof: { title: 'Inspect satellite imagery', text: roofText, state: inspectedRoof ? 'done' : 'waiting' },
+    gate: { title: gateFree ? 'Locate the front door' : 'Locate the street gate',
+      text: entrance ? (gateFree ? 'Located this home\'s front door.' : 'Located this home\'s gate.')
         : house.entrance?.gateSeen && house.effective?.entranceStatus === 'estimated'
-          ? '街景已拍到大门，入口坐标为估算位置。'
-          : house.captureDone ? '已检查门面，入口位置仍待核对。' : '等待核对这户的入口。',
+          ? 'Street View shows the gate. Its mapped location is approximate.'
+          : house.captureDone ? 'The facade was checked. The entrance location still needs review.' : 'Waiting to check this home\'s entrance.',
       state: entrance ? 'done' : 'waiting' },
-    plate: { title: '核实门牌', text: plateText, state: kind === 'confirmed' ? 'done' : 'waiting', kind, plate },
+    plate: { title: 'Verify the house number', text: plateText, state: kind === 'confirmed' ? 'done' : 'waiting', kind, plate },
     activeStep, activity,
     preferred: activeStep || (ownProgress ? 'plate' : entrance || house.captureDone ? 'gate' : 'roof'),
   };

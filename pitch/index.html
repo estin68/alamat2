@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,32 +12,32 @@
 <body>
   <div class="deck">
     <header class="deck-header">
-      <a class="wordmark" href="#cover" aria-label="Alamat，返回封面"><span class="brand-mark" aria-hidden="true"></span>alamat<span class="wordmark-period">.</span></a>
+      <a class="wordmark" href="#cover" aria-label="Alamat, back to cover"><span class="brand-mark" aria-hidden="true"></span>alamat<span class="wordmark-period">.</span></a>
       <span class="deck-label" id="deck-label">Hackathon pitch</span>
       <div class="header-actions">
-        <button class="start-demo-button" id="header-start-demo" type="button" data-start-demo>开始完整演示</button>
-        <button class="icon-button fullscreen" type="button" aria-label="进入全屏" title="全屏（F）">⛶</button>
+        <button class="start-demo-button" id="header-start-demo" type="button" data-start-demo>Start full demo</button>
+        <button class="icon-button fullscreen" type="button" aria-label="Enter full screen" title="Full screen (F)">⛶</button>
       </div>
     </header>
 
-    <main class="stage" aria-label="Alamat 演示稿">
+    <main class="stage" aria-label="Alamat pitch">
       <section class="slide cover" id="cover" aria-labelledby="cover-title">
         <div class="cover-copy">
-          <p class="eyebrow">Alamat · 配送地址引擎</p>
-          <h1 id="cover-title">同一个地址，<br>导航到哪扇门？</h1>
-          <p class="standfirst">用同一份地址，比较 Google Maps 的驾车终点与 Alamat 建议的交收点。两边都以现场核定的交收点为参照。</p>
+          <p class="eyebrow">Alamat · Delivery address verification</p>
+          <h1 id="cover-title">Same address.<br>Which gate?</h1>
+          <p class="standfirst">Compare the Google Maps driving destination and Alamat&#x27;s suggested handoff point against the same verified entrance.</p>
           <div class="cover-actions">
-            <button class="cover-link" type="button" data-start-demo>开始完整演示 <span aria-hidden="true">↗</span></button>
-            <a class="browse-slides" href="#problem">逐页浏览 <span aria-hidden="true">→</span></a>
+            <button class="cover-link" type="button" data-start-demo>Start full demo <span aria-hidden="true">↗</span></button>
+            <a class="browse-slides" href="#problem">Browse slides <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <div class="accuracy-workspace">
           <div class="accuracy-card">
             <div class="accuracy-head">
-              <div><span id="accuracy-mode">路线示意</span><strong id="accuracy-address">28, Jalan Murni 3</strong></div>
-              <button class="accuracy-edit" id="accuracy-edit" type="button">录入实测坐标</button>
+              <div><span id="accuracy-mode">Illustrative route</span><strong id="accuracy-address">28, Jalan Murni 3</strong></div>
+              <button class="accuracy-edit" id="accuracy-edit" type="button">Enter measured coordinates</button>
             </div>
-            <figure class="arrival-map sample-map" id="accuracy-sample-map" aria-label="两户相邻排屋和示例到达点">
+            <figure class="arrival-map sample-map" id="accuracy-sample-map" aria-label="Neighboring row homes with example arrival points">
               <div class="map-lots" aria-hidden="true">
                 <div class="map-lot"><span>24</span></div>
                 <div class="map-lot"><span>26</span></div>
@@ -48,85 +48,85 @@
               <span class="map-pin map-pin-reference" aria-hidden="true">◆</span>
               <span class="map-pin map-pin-baseline" aria-hidden="true">B</span>
               <span class="map-pin map-pin-alamat" id="accuracy-sample-pin" hidden aria-hidden="true">A</span>
-              <span class="map-annotation">排列示意</span>
+              <span class="map-annotation">Illustration</span>
             </figure>
-            <figure class="arrival-map measured-map" id="accuracy-real-map" hidden aria-label="实测坐标的相对位置">
+            <figure class="arrival-map measured-map" id="accuracy-real-map" hidden aria-label="Relative positions of measured coordinates">
               <span class="map-pin map-pin-reference" data-coordinate-point="reference" aria-hidden="true">◆</span>
               <span class="map-pin map-pin-baseline" data-coordinate-point="google" aria-hidden="true">G</span>
               <span class="map-pin map-pin-alamat" data-coordinate-point="alamat" aria-hidden="true">A</span>
-              <span class="coordinate-north" aria-hidden="true">↑ 北</span>
+              <span class="coordinate-north" aria-hidden="true">↑ N</span>
               <span class="coordinate-scale" id="accuracy-scale" aria-hidden="true"></span>
             </figure>
             <dl class="accuracy-legend" aria-live="polite">
-              <div><dt><i class="legend-symbol baseline" id="accuracy-baseline-symbol" aria-hidden="true">B</i><span id="accuracy-google-label">导航终点示例</span></dt><dd id="accuracy-google">26 号前</dd></div>
-              <div><dt><i class="legend-symbol alamat" aria-hidden="true">A</i>Alamat 建议</dt><dd id="accuracy-alamat">待运行</dd></div>
-              <div><dt><i class="legend-symbol reference" aria-hidden="true">◆</i><span id="accuracy-reference-label">示例交收点</span></dt><dd id="accuracy-reference">28 号门口</dd></div>
+              <div><dt><i class="legend-symbol baseline" id="accuracy-baseline-symbol" aria-hidden="true">B</i><span id="accuracy-google-label">Example navigation point</span></dt><dd id="accuracy-google">Outside No. 26</dd></div>
+              <div><dt><i class="legend-symbol alamat" aria-hidden="true">A</i>Alamat suggestion</dt><dd id="accuracy-alamat">Ready to run</dd></div>
+              <div><dt><i class="legend-symbol reference" aria-hidden="true">◆</i><span id="accuracy-reference-label">Example handoff point</span></dt><dd id="accuracy-reference">Gate at No. 28</dd></div>
             </dl>
           </div>
           <div class="accuracy-controls">
-            <p id="accuracy-note" role="status">Google Maps 尚待实测。示例用预设导航点演示差别。</p>
-            <button class="accuracy-action" id="accuracy-run" type="button">运行 Alamat <span aria-hidden="true">→</span></button>
-            <button class="accuracy-action" id="accuracy-reset" type="button" hidden>回到示例</button>
+            <p id="accuracy-note" role="status">The example uses a preset navigation point pending a Google Maps measurement.</p>
+            <button class="accuracy-action" id="accuracy-run" type="button">Run Alamat <span aria-hidden="true">→</span></button>
+            <button class="accuracy-action" id="accuracy-reset" type="button" hidden>Reset example</button>
           </div>
         </div>
       </section>
 
       <section class="slide problem" id="problem" aria-labelledby="problem-title">
         <div class="problem-copy">
-          <p class="eyebrow">来自冷链配送的日常</p>
-          <h2 id="problem-title">车到了这条街，<br>还得停下来找门。</h2>
-          <p class="standfirst">我在冷链物流做了 8 年，每天发车前都要核对地址。司机到错门，就要停下问路，后面的配送也跟着延误。</p>
-          <p class="problem-question">Alamat 把门口的核对提前到发车之前。</p>
+          <p class="eyebrow">From cold-chain delivery</p>
+          <h2 id="problem-title">The driver reaches the street.<br>Then the search for the gate begins.</h2>
+          <p class="standfirst">I spent eight years in cold-chain logistics checking addresses before dispatch. When a driver reaches the wrong gate, stopping to ask for directions delays the rest of the route.</p>
+          <p class="problem-question">Alamat verifies the entrance before dispatch.</p>
         </div>
         <div class="dispatch-slip">
-          <div class="dispatch-header"><strong>冷链配送单</strong><span>taman 示例</span></div>
+          <div class="dispatch-header"><strong>Cold-chain delivery order</strong><span>Example neighborhood</span></div>
           <dl class="dispatch-details">
-            <div><dt>订单门牌</dt><dd>28 <small>Jalan Murni 3</small></dd></div>
-            <div><dt>地图第一候选</dt><dd>26 <small>隔壁的红棕色铁门</small></dd></div>
+            <div><dt>House number on the order</dt><dd>28 <small>Jalan Murni 3</small></dd></div>
+            <div><dt>First map candidate</dt><dd>26 <small>The red-brown metal gate next door</small></dd></div>
           </dl>
-          <p>同一条街、同一个邮编，两扇不同的门。</p>
+          <p>Two different gates share the same street and postcode.</p>
         </div>
       </section>
 
       <section class="slide check" id="check" aria-labelledby="check-title">
         <div class="check-copy">
-          <p class="eyebrow">现场跑门牌核对</p>
-          <h2 id="check-title">地图给候选。<br>门牌给证据。</h2>
-          <p class="standfirst">读取两个候选的门牌，和订单逐一比对。证据不足时，交给住户复核。</p>
+          <p class="eyebrow">Live number check</p>
+          <h2 id="check-title">Two map candidates.<br>One number to verify.</h2>
+          <p class="standfirst">Read the number in each photo and compare it with the order. Ask the resident to review uncertain matches.</p>
           <form id="investigation-form" class="investigation-form">
-            <label for="order-house-number">订单门牌</label>
+            <label for="order-house-number">House number on the order</label>
             <div class="investigation-input">
               <input id="order-house-number" type="text" value="28" maxlength="9" required pattern="[0-9]{1,8}[A-Za-z]?" autocomplete="off">
-              <button class="primary-button" type="submit" id="investigation-submit">运行核对 <span aria-hidden="true">→</span></button>
+              <button class="primary-button" type="submit" id="investigation-submit">Run number check <span aria-hidden="true">→</span></button>
             </div>
-            <label class="case-option"><input id="missing-photo" type="checkbox"> 模拟第二个候选缺图</label>
+            <label class="case-option"><input id="missing-photo" type="checkbox"> Simulate a missing second photo</label>
           </form>
         </div>
         <div class="evidence-workspace">
           <div class="evidence-cards">
             <article class="evidence-card" id="evidence-west">
-              <div class="gate-photo" data-side="west" role="img" aria-label="红棕色铁门的样例照片"></div>
-              <div class="evidence-card-copy"><p>地图第一候选</p><strong data-reading>等待读取</strong><span data-decision>红棕色铁门</span></div>
+              <div class="gate-photo" data-side="west" role="img" aria-label="Sample photo of the red-brown metal gate"></div>
+              <div class="evidence-card-copy"><p>First map candidate</p><strong data-reading>Waiting to read</strong><span data-decision>Red-brown metal gate</span></div>
             </article>
             <article class="evidence-card" id="evidence-east">
-              <div class="gate-photo" data-side="east" role="img" aria-label="深绿色铁门的样例照片"></div>
-              <div class="evidence-card-copy"><p>同街另一候选</p><strong data-reading>等待读取</strong><span data-decision>深绿色铁门</span></div>
+              <div class="gate-photo" data-side="east" role="img" aria-label="Sample photo of the dark green metal gate"></div>
+              <div class="evidence-card-copy"><p>Another candidate on the street</p><strong data-reading>Waiting to read</strong><span data-decision>Dark green metal gate</span></div>
             </article>
           </div>
           <p id="investigation-status" class="evidence-status" role="status">Jalan Murni 3 · Taman Seri Murni</p>
-          <button class="primary-button" id="investigation-continue" type="button" hidden>让住户确认候选 <span aria-hidden="true">→</span></button>
-          <p class="evidence-disclosure">示例地图候选与合成照片 · 现场运行 OCR</p>
+          <button class="primary-button" id="investigation-continue" type="button" hidden>Ask the resident to confirm <span aria-hidden="true">→</span></button>
+          <p class="evidence-disclosure">Example map candidates and synthetic photos · Live OCR</p>
         </div>
       </section>
 
       <section class="slide demo" id="demo" aria-labelledby="demo-title">
         <div class="demo-story">
-          <p class="eyebrow" id="demo-eyebrow">买家演示</p>
-          <h2 id="demo-title"><span id="buyer-headline">住户确认。<br>地址可以复用。</span><span id="driver-headline" hidden>只给这一单。<br>只领一次。</span></h2>
-          <div class="demo-steps" role="group" aria-label="演示步骤">
-            <button class="step-button" type="button" data-demo-step="0" aria-pressed="true"><span>A</span> 确认并保存</button>
-            <button class="step-button" type="button" data-demo-step="1" aria-pressed="false"><span>B</span> 换店带入地址</button>
-            <button class="step-button" type="button" data-demo-step="2" aria-pressed="false"><span>↗</span> 扫码打开配送卡</button>
+          <p class="eyebrow" id="demo-eyebrow">Buyer demo</p>
+          <h2 id="demo-title"><span id="buyer-headline">The resident confirms.<br>The address is ready to reuse.</span><span id="driver-headline" hidden>One delivery order.<br>One redemption.</span></h2>
+          <div class="demo-steps" role="group" aria-label="Demo steps">
+            <button class="step-button" type="button" data-demo-step="0" aria-pressed="true"><span>A</span> Confirm and save</button>
+            <button class="step-button" type="button" data-demo-step="1" aria-pressed="false"><span>B</span> Reuse at another store</button>
+            <button class="step-button" type="button" data-demo-step="2" aria-pressed="false"><span>↗</span> Scan the delivery pass</button>
           </div>
         </div>
         <div class="demo-workspace">
@@ -134,23 +134,23 @@
             <div class="shop-bar"><strong>Kedai Sora</strong><span>Store A</span></div>
             <div class="shop-body">
               <div id="checkout-no-evidence">
-                <h3>先核对这单的门牌</h3>
-                <a class="primary-button" href="#check">打开门牌核对 <span aria-hidden="true">→</span></a>
+                <h3>Check the number for this order</h3>
+                <a class="primary-button" href="#check">Open number check <span aria-hidden="true">→</span></a>
               </div>
               <div id="checkout-with-evidence" hidden>
-                <h3 id="checkout-title">确认这是你的门</h3>
-                <div class="gate-photo confirmation-photo" id="checkout-gate-photo" data-side="east" role="img" aria-label="住户待确认的门口样例"></div>
+                <h3 id="checkout-title">Confirm this is your gate</h3>
+                <div class="gate-photo confirmation-photo" id="checkout-gate-photo" data-side="east" role="img" aria-label="Example entrance awaiting resident confirmation"></div>
                 <p class="mock-address"><strong id="checkout-address"></strong><small>Taman Seri Murni · 43000</small></p>
                 <div id="first-checkout">
-                  <button class="primary-button" id="confirm-address" type="button">确认门口，保存并下测试单<span aria-hidden="true">→</span></button>
+                  <button class="primary-button" id="confirm-address" type="button">Confirm, save, and place a test order<span aria-hidden="true">→</span></button>
                   <p class="demo-feedback" id="save-feedback" role="status"></p>
                 </div>
                 <div id="first-order-summary" hidden>
                   <div class="merchant-receipt checkout-receipt" data-issued aria-live="polite">
-                    <div><span>已自动写入 A 店订单</span><strong id="checkout-order-number"></strong></div>
+                    <div><span>Added to the Store A order</span><strong id="checkout-order-number"></strong></div>
                     <div><span>Alamat Code</span><code id="checkout-address-code"></code></div>
                   </div>
-                  <button class="primary-button" id="continue-to-store-b" type="button">去 B 店，使用同一个地址 <span aria-hidden="true">→</span></button>
+                  <button class="primary-button" id="continue-to-store-b" type="button">Use this address at Store B <span aria-hidden="true">→</span></button>
                 </div>
               </div>
             </div>
@@ -168,137 +168,137 @@
               <div id="filled-address" hidden>
                 <p class="mock-address filled"><strong id="reuse-address-text"></strong><small>Taman Seri Murni · 43000</small></p>
                 <fieldset class="share-options" id="share-options">
-                  <legend>这单给司机看什么？</legend>
-                  <label class="handoff-picker">交收方式
+                  <legend>What should the driver see?</legend>
+                  <label class="handoff-picker">Handoff method
                     <select id="handoff-mode">
-                      <option value="door">已确认门口交收</option>
-                      <option value="meeting">路口交收</option>
+                      <option value="door">Meet at the verified gate</option>
+                      <option value="meeting">Meet at the junction</option>
                     </select>
                   </label>
-                  <label><input type="checkbox" value="address"> 完整地址</label>
-                  <label><input type="checkbox" value="name"> 姓名</label>
-                  <label><input type="checkbox" value="phone"> 电话</label>
+                  <label><input type="checkbox" value="address"> Full address</label>
+                  <label><input type="checkbox" value="name"> Name</label>
+                  <label><input type="checkbox" value="phone"> Phone</label>
                 </fieldset>
-                <button class="primary-button" id="place-order" type="button">下单并生成一次性 QR <span aria-hidden="true">→</span></button>
+                <button class="primary-button" id="place-order" type="button">Place order and create a one-time QR code <span aria-hidden="true">→</span></button>
               </div>
               <p class="demo-feedback" id="reuse-feedback" role="status"></p>
             </div>
           </div>
           <div class="mock-shop driver" data-demo-panel="2" hidden>
-            <div class="shop-bar"><strong>Driver task</strong><span>模拟快递端</span></div>
+            <div class="shop-bar"><strong>Driver task</strong><span>Simulated driver view</span></div>
             <div class="shop-body">
-              <p class="driver-empty quiet-note" id="driver-empty">先在 B 店提交演示订单，司机任务会自动收到配送 QR。</p>
+              <p class="driver-empty quiet-note" id="driver-empty">Place a test order at Store B to get the driver&#x27;s delivery QR code.</p>
               <div id="qr-task" hidden>
                 <h3>Delivery B1042</h3>
                 <div class="qr-layout">
-                  <img id="delivery-qr-image" alt="订单 B1042 的一次性配送二维码">
-                  <div><strong>一次性配送 QR</strong><small>首次领取后失效，最多有效 15 分钟。</small><a id="delivery-qr-link" target="_blank" rel="noreferrer">在新标签页打开 ↗</a></div>
+                  <img id="delivery-qr-image" alt="One-time delivery QR code for order B1042">
+                  <div><strong>One-time delivery QR code</strong><small>Expires on first redemption or after 15 minutes.</small><a id="delivery-qr-link" target="_blank" rel="noreferrer">Open in a new tab ↗</a></div>
                 </div>
-                <button class="primary-button" id="preview-qr" type="button">领取配送信息 <span aria-hidden="true">→</span></button>
+                <button class="primary-button" id="preview-qr" type="button">Redeem delivery pass <span aria-hidden="true">→</span></button>
               </div>
               <div id="delivery-card" hidden>
-                <p class="claim-state">首次领取成功</p>
-                <h3>配送 B1042</h3>
+                <p class="claim-state">Pass redeemed</p>
+                <h3>Delivery B1042</h3>
                 <dl class="delivery-details" id="claimed-details"></dl>
-                <p class="quiet-note delivery-note">已领取一次。现在用同一张 QR 再试。</p>
-                <button class="primary-button" id="retry-qr" type="button">用同一个 QR 再领一次 <span aria-hidden="true">→</span></button>
+                <p class="quiet-note delivery-note">The driver has redeemed the pass. Try the same QR code again.</p>
+                <button class="primary-button" id="retry-qr" type="button">Redeem the same QR code again <span aria-hidden="true">→</span></button>
               </div>
               <div id="delivery-expired" hidden>
                 <div class="claim-denied">
-                  <p class="claim-state">服务端拒绝领取</p>
-                  <h3>通行证已失效</h3>
-                  <p>这张 QR 已被领取或超过有效时间。</p>
+                  <p class="claim-state">Redemption declined</p>
+                  <h3>Delivery pass expired</h3>
+                  <p>This QR code has already been redeemed or has expired.</p>
                 </div>
-                <button class="primary-button" type="button" data-start-demo>从头重演 <span aria-hidden="true">↻</span></button>
+                <button class="primary-button" type="button" data-start-demo>Restart demo <span aria-hidden="true">↻</span></button>
               </div>
               <p class="demo-feedback" id="delivery-feedback" role="status"></p>
             </div>
           </div>
-          <p class="demo-disclosure">示例店铺与订单 · 现场门牌核对和一次性领取</p>
+          <p class="demo-disclosure">Example stores and orders · Live number check and one-time redemption</p>
         </div>
       </section>
 
       <section class="slide privacy" id="privacy" aria-labelledby="privacy-title">
         <div class="privacy-header">
-          <p class="eyebrow">Alamat 引擎</p>
-          <h2 id="privacy-title">地址可以复用，访问权只给一单。</h2>
+          <p class="eyebrow">How Alamat works</p>
+          <h2 id="privacy-title">Reuse the address. Grant access per order.</h2>
         </div>
         <div class="engine-tracks">
-          <article class="engine-track"><h3>地址证据</h3><div><strong>照片读号</strong><small>把候选读数和订单门牌逐一比对。</small></div><div><strong>住户确认</strong><small>证据缺失时先复核，再保存。</small></div><div><strong>Alamat Code</strong><small>同一份已确认地址可在另一家店使用。</small></div></article>
-          <article class="engine-track"><h3>本单权限</h3><div><strong>选择交收信息</strong><small>只发交收指引和住户勾选的资料。</small></div><div><strong>签发 QR</strong><small>限本单，最多有效 15 分钟。</small></div><div><strong>原子领取</strong><small>服务端在一次数据库写入中核验并消耗权限。</small></div></article>
+          <article class="engine-track"><h3>Address evidence</h3><div><strong>Read the number</strong><small>Compare the numbers read from photos with the order.</small></div><div><strong>Resident confirmation</strong><small>Review missing evidence before saving.</small></div><div><strong>Alamat Code</strong><small>Use the verified address at another store.</small></div></article>
+          <article class="engine-track"><h3>Access for this order</h3><div><strong>Choose delivery details</strong><small>Share the handoff instructions and the fields the resident selects.</small></div><div><strong>Issue a QR code</strong><small>Valid for this order for up to 15 minutes.</small></div><div><strong>Redeem once</strong><small>The server verifies and consumes the pass in a single database write.</small></div></article>
         </div>
-        <a class="source" href="#demo">回到现场演示 ↗</a>
+        <a class="source" href="#demo">Back to the live demo ↗</a>
       </section>
 
       <section class="slide integration" id="integration" aria-labelledby="integration-title">
         <div>
-          <p class="eyebrow">现场验证</p>
-          <h2 id="integration-title">成功和失败，都能当场看到。</h2>
+          <p class="eyebrow">Live verification</p>
+          <h2 id="integration-title">See matches and failures live.</h2>
         </div>
         <div class="proof-grid">
-          <article><strong>26 / 28</strong><h3>地址证据有冲突</h3><p>现场读取两个门牌。拿掉匹配照片，引擎要求复核。</p></article>
-          <article><strong>1 / 8</strong><h3>同一 QR 只放行一次</h3><p>本地并发测试中，八个领取请求只有一个成功。</p></article>
-          <article><strong>0</strong><h3>默认附加字段</h3><p>交收指引随单提供。完整地址、姓名、电话由住户选择。</p></article>
+          <article><strong>26 / 28</strong><h3>Conflicting address evidence</h3><p>Read both numbers live. Remove the matching photo to trigger manual review.</p></article>
+          <article><strong>1 / 8</strong><h3>One redemption per QR code</h3><p>In a local concurrency test, one of eight redemption requests succeeded.</p></article>
+          <article><strong>0</strong><h3>Optional delivery details</h3><p>Handoff instructions accompany the order. The resident chooses whether to share the full address, name, or phone number.</p></article>
         </div>
         <div class="integration-footer">
-          <p>验证范围为示例订单。实地仍需测量到门时间与问路次数。</p>
-          <a href="#merchant">附录 · 商家接入 <span aria-hidden="true">↗</span></a>
+          <p>The demo validates example orders. A field trial would measure time to the gate and requests for directions.</p>
+          <a href="#merchant">Appendix · Merchant setup <span aria-hidden="true">↗</span></a>
         </div>
       </section>
 
       <section class="slide merchant" id="merchant" aria-labelledby="merchant-title">
         <div class="merchant-copy">
-          <p class="eyebrow">附录 · 像 Stripe 一样接入</p>
-          <h2 id="merchant-title">装一次插件。<br>首单自动出 Code。</h2>
-          <p class="standfirst">在店铺后台完成三步。买家下单并保存地址后，订单详情就会显示 Alamat Code。</p>
+          <p class="eyebrow">Appendix · Merchant integration</p>
+          <h2 id="merchant-title">Install the plugin once.<br>Get a code on the first order.</h2>
+          <p class="standfirst">Complete three steps in the store dashboard. When a buyer saves an address and checks out, the order displays an Alamat Code.</p>
         </div>
         <div class="merchant-workspace">
           <div class="merchant-console">
-            <div class="shop-bar"><strong>Kedai Sora</strong><span>A 店后台</span></div>
-            <ol class="merchant-steps" aria-label="安装步骤">
-              <li data-merchant-step aria-current="step"><span aria-hidden="true"></span>安装插件</li>
-              <li data-merchant-step><span aria-hidden="true"></span>连接店铺</li>
-              <li data-merchant-step><span aria-hidden="true"></span>启用结账</li>
+            <div class="shop-bar"><strong>Kedai Sora</strong><span>Store A dashboard</span></div>
+            <ol class="merchant-steps" aria-label="Setup steps">
+              <li data-merchant-step aria-current="step"><span aria-hidden="true"></span>Install plugin</li>
+              <li data-merchant-step><span aria-hidden="true"></span>Connect store</li>
+              <li data-merchant-step><span aria-hidden="true"></span>Enable checkout</li>
             </ol>
             <div class="merchant-body">
               <div class="merchant-action">
                 <div data-merchant-panel>
                   <div class="offer-brand"><span class="brand-mark" aria-hidden="true"></span> Alamat</div>
-                  <h3>添加收货地址插件</h3>
-                  <button class="primary-button" type="button" data-merchant-next>安装 Alamat <span aria-hidden="true">→</span></button>
+                  <h3>Add the delivery address plugin</h3>
+                  <button class="primary-button" type="button" data-merchant-next>Install Alamat <span aria-hidden="true">→</span></button>
                 </div>
                 <div data-merchant-panel hidden>
                   <div class="offer-brand"><span class="brand-mark" aria-hidden="true"></span> Alamat</div>
-                  <h3>授权连接 Kedai Sora</h3>
-                  <button class="primary-button" type="button" data-merchant-next>连接店铺 <span aria-hidden="true">→</span></button>
+                  <h3>Connect Kedai Sora</h3>
+                  <button class="primary-button" type="button" data-merchant-next>Connect store <span aria-hidden="true">→</span></button>
                 </div>
                 <div data-merchant-panel hidden>
                   <div class="offer-brand"><span class="brand-mark" aria-hidden="true"></span> Alamat</div>
-                  <h3>把 Alamat 加到收货地址栏</h3>
-                  <button class="primary-button" type="button" data-merchant-next>在 Checkout 启用 <span aria-hidden="true">→</span></button>
+                  <h3>Add Alamat to the delivery address field</h3>
+                  <button class="primary-button" type="button" data-merchant-next>Enable at checkout <span aria-hidden="true">→</span></button>
                 </div>
                 <div data-merchant-panel hidden>
-                  <h3>A 店测试结账</h3>
+                  <h3>Test checkout at Store A</h3>
                   <div class="merchant-address">
-                    <img src="taman.jpg" alt="示例中的 28 号排屋">
+                    <img src="taman.jpg" alt="Example row home at No. 28">
                     <div><strong>28, Jalan Murni 3</strong><small>Taman Seri Murni · 43000</small></div>
                   </div>
-                  <button class="primary-button" id="merchant-open-checkout" type="button">核对第一单的门牌 <span aria-hidden="true">→</span></button>
+                  <button class="primary-button" id="merchant-open-checkout" type="button">Check the first order&#x27;s number <span aria-hidden="true">→</span></button>
                 </div>
                 <div data-merchant-panel hidden>
-                  <h3>第一笔测试单已收到</h3>
-                  <p>Alamat 已把 Code 写入订单详情。</p>
-                  <button class="primary-button" id="merchant-continue" type="button">继续看买家和司机端 <span aria-hidden="true">→</span></button>
+                  <h3>First test order received</h3>
+                  <p>Alamat added the code to the order details.</p>
+                  <button class="primary-button" id="merchant-continue" type="button">Continue to the buyer and driver demo <span aria-hidden="true">→</span></button>
                 </div>
               </div>
               <div class="merchant-receipt" id="merchant-receipt" aria-live="polite">
-                <div><span>首笔订单</span><strong id="merchant-order-number">等待测试单</strong></div>
+                <div><span>First order</span><strong id="merchant-order-number">Waiting for a test order</strong></div>
                 <div><span>Alamat Code</span><code id="merchant-address-code">—</code></div>
               </div>
             </div>
           </div>
           <div class="merchant-caption">
-            <p>模拟店铺后台与测试订单</p>
+            <p>Simulated store dashboard and test orders</p>
           </div>
         </div>
       </section>
@@ -306,48 +306,48 @@
     </main>
 
     <footer class="deck-footer">
-      <span class="key-hint"><kbd>←</kbd><kbd>→</kbd> 翻页</span>
-      <nav class="slide-nav" aria-label="选择幻灯片">
-        <a href="#cover" aria-label="封面"><span></span></a>
-        <a href="#problem" aria-label="配送痛点"><span></span></a>
-        <a href="#check" aria-label="首次地址检查"><span></span></a>
-        <a href="#demo" aria-label="交互演示"><span></span></a>
-        <a href="#privacy" aria-label="引擎结构"><span></span></a>
-        <a href="#integration" aria-label="现场验证"><span></span></a>
-        <a href="#merchant" aria-label="附录 · 商家接入"><span></span></a>
+      <span class="key-hint"><kbd>←</kbd><kbd>→</kbd> Change slides</span>
+      <nav class="slide-nav" aria-label="Choose a slide">
+        <a href="#cover" aria-label="Cover"><span></span></a>
+        <a href="#problem" aria-label="Delivery problem"><span></span></a>
+        <a href="#check" aria-label="Address check"><span></span></a>
+        <a href="#demo" aria-label="Interactive demo"><span></span></a>
+        <a href="#privacy" aria-label="How it works"><span></span></a>
+        <a href="#integration" aria-label="Live verification"><span></span></a>
+        <a href="#merchant" aria-label="Appendix · Merchant setup"><span></span></a>
       </nav>
       <div class="paging">
-        <button class="icon-button" type="button" id="previous-slide" aria-label="上一页">←</button>
+        <button class="icon-button" type="button" id="previous-slide" aria-label="Previous slide">←</button>
         <span class="slide-count" id="slide-count" aria-live="polite">01 / 07</span>
-        <button class="icon-button" type="button" id="next-slide" aria-label="下一页">→</button>
+        <button class="icon-button" type="button" id="next-slide" aria-label="Next slide">→</button>
       </div>
     </footer>
     <details class="speaker-notes">
-      <summary>三分钟讲稿</summary>
+      <summary>Three-minute talk track</summary>
       <ol>
-        <li><strong>0:00–0:25 · 先把到达点放在同一张图</strong>「我们用同一地址和核定交收点测两边的距离。现在这页是路线示意，实际对照要用记录到的 Google Maps 驾车终点和 Alamat 输出。我在冷链做了八年，司机现场找门，后面的配送都得等。」</li>
-        <li><strong>0:25–1:05 · 让评委看引擎作决定</strong>「同一个 postcode，两扇门。运行核对，读数显示 26 和 28。现在把 28 的照片拿掉再跑，它要求人工复核。恢复照片后，让住户确认。」</li>
-        <li><strong>1:05–2:15 · 让这份证据走完整单</strong>「A 店确认并保存，换到 B 店点一次就带入。住户这次只发门口交收指引。领取后，司机知道找哪扇门。再用同一张 QR 领一次，服务端拒绝。」</li>
-        <li><strong>2:15–3:00 · 讲清楚跑通了什么</strong>「现场运行了 OCR、候选比对和一次性领取。商家与候选照片是示例。接下来要验证在实际线路上，司机到门时间和问路次数有没有变化。」商家安装留在附录答疑。</li>
+        <li><strong>0:00–0:25 · Compare the arrival points</strong>“We measure both outputs against the same verified handoff point. This diagram uses example locations. For the field comparison, we&#x27;ll record the Google Maps driving destination and Alamat&#x27;s suggestion. After eight years in cold-chain delivery, I&#x27;ve seen how one wrong gate delays the rest of the route.”</li>
+        <li><strong>0:25–1:05 · Run the number check</strong>“Same postcode, two gates. Run the check and the photos read 26 and 28. Remove the photo of 28 and the system requests manual review. Restore the photo and ask the resident to confirm.”</li>
+        <li><strong>1:05–2:15 · Follow a delivery order</strong>“At Store A, confirm and save the entrance. At Store B, reuse the address with one click. The resident shares the handoff instructions for this order. The driver redeems the pass and sees which gate to look for. Try the QR code again and the server declines it.”</li>
+        <li><strong>2:15–3:00 · Explain what ran live</strong>“We ran OCR, matched the candidates, and redeemed a pass once. The stores and photos are examples. Next we&#x27;ll measure time to the gate and calls for directions on actual routes.” Merchant installation is in the appendix.</li>
       </ol>
     </details>
   </div>
   <dialog class="accuracy-dialog" id="accuracy-dialog" aria-labelledby="accuracy-dialog-title">
     <form id="accuracy-form">
-      <header><h2 id="accuracy-dialog-title">录入三点坐标</h2><button type="button" class="icon-button" id="accuracy-close" aria-label="关闭录入">×</button></header>
-      <p>使用同一完整地址和同一驾车起点。先记录两边的输出，再独立核定交收点。</p>
+      <header><h2 id="accuracy-dialog-title">Enter three locations</h2><button type="button" class="icon-button" id="accuracy-close" aria-label="Close coordinate form">×</button></header>
+      <p>Use the same full address and driving origin. Record both outputs, then independently verify the handoff point.</p>
       <div class="accuracy-form-grid">
-        <label>完整测试地址<input name="address" placeholder="同一份收货地址" maxlength="160" required></label>
-        <label>共同驾车起点<input name="origin" placeholder="起点地址或坐标" maxlength="160"></label>
-        <label>Google Maps 驾车终点<input name="google" placeholder="纬度, 经度" maxlength="64" required></label>
-        <label>Alamat 建议交收点<input name="alamat" placeholder="纬度, 经度" maxlength="64" required></label>
-        <label>现场核定的交收点<input name="reference" placeholder="纬度, 经度" maxlength="64" required></label>
-        <label>核定来源与日期<input name="source" placeholder="如现场 GPS，YYYY-MM-DD" maxlength="96"></label>
+        <label>Full test address<input name="address" placeholder="Delivery address used for both checks" maxlength="160" required></label>
+        <label>Shared driving origin<input name="origin" placeholder="Starting address or coordinates" maxlength="160"></label>
+        <label>Google Maps driving destination<input name="google" placeholder="Latitude, longitude" maxlength="64" required></label>
+        <label>Alamat suggested handoff point<input name="alamat" placeholder="Latitude, longitude" maxlength="64" required></label>
+        <label>Verified handoff point<input name="reference" placeholder="Latitude, longitude" maxlength="64" required></label>
+        <label>Verification source and date<input name="source" placeholder="E.g. on-site GPS, YYYY-MM-DD" maxlength="96"></label>
       </div>
       <p id="accuracy-form-error" role="status"></p>
       <div class="accuracy-dialog-actions">
-        <a id="accuracy-google-route" target="_blank" rel="noreferrer" hidden>用 Google Maps 打开路线 ↗</a>
-        <button class="accuracy-action" type="submit">显示地图对照 <span aria-hidden="true">→</span></button>
+        <a id="accuracy-google-route" target="_blank" rel="noreferrer" hidden>Open route in Google Maps ↗</a>
+        <button class="accuracy-action" type="submit">Compare on map <span aria-hidden="true">→</span></button>
       </div>
     </form>
   </dialog>

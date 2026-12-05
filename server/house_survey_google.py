@@ -159,7 +159,7 @@ class Tile:
         left, top, right, bottom = pixels
         if (type(x) not in (float, int) or type(y) not in (float, int)
                 or not 0 <= x <= right - left or not 0 <= y <= bottom - top):
-            raise ValueError("坐标不在卫星图中。")
+            raise ValueError("The coordinates are outside the satellite image.")
         return lng_lat(self.x - SIZE / 2 + left + x, self.y - SIZE / 2 + top + y)
 
     def pixel(self, pair):
@@ -181,7 +181,7 @@ def survey_tiles(area):
              for i in range(floor(left / CORE), floor(right / CORE) + 1)]
     tiles = [tile for tile in tiles if tile.core().intersects(area)]
     if len(tiles) > MAX_TILES:
-        raise SurveyError("selection_too_large", "这个范围需要分批，请圈选较小的街区。", 400)
+        raise SurveyError("selection_too_large", "This area is too large for one survey. Draw a smaller area.", 400)
     return tiles
 
 
@@ -278,11 +278,11 @@ class GoogleSurvey:
     def check_access():
         state = google_configuration()
         if state == "google_paused":
-            raise SurveyError(state, "Google 调用已暂停。已保存的调查仍可查阅。", 409)
+            raise SurveyError(state, "Google requests are paused. Saved surveys are available.", 409)
         if state == "authorization_pending":
-            raise SurveyError(state, "Google 影像分析与归档授权待确认。", 409)
+            raise SurveyError(state, "Google imagery analysis and archiving require authorization.", 409)
         if state != "ready":
-            raise SurveyError(state, "缺少 Google Maps Static、Street View Static 或视觉服务配置。", 503)
+            raise SurveyError(state, "Configure Google Maps Static, Street View Static, and the vision service.", 503)
 
     def request(self, resource, key, fields, kind, *, missing=False):
         self.check_access()
@@ -292,18 +292,18 @@ class GoogleSurvey:
             with urlopen(Request(url), timeout=15) as reply:
                 data = reply.read(4_000_001)
                 if len(data) > 4_000_000:
-                    raise SurveyError("google_response", "Google 返回的影像大小异常。", 503)
+                    raise SurveyError("google_response", "Google returned an image of an unexpected size.", 503)
                 return data
         except HTTPError as error:
             if error.code == 404 and missing:
                 return None
             if error.code in (401, 403):
-                raise SurveyError("google_denied", "Google 拒绝了请求，请核对 API、密钥与计费。", 503) from None
+                raise SurveyError("google_denied", "Google rejected the request. Check the API, key, and billing.", 503) from None
             if error.code == 429:
-                raise SurveyError("google_quota", "Google 当前达到请求限额，进度已保存。", 503) from None
-            raise SurveyError("google_unavailable", "Google 暂时无法返回影像。", 503) from None
+                raise SurveyError("google_quota", "Google has reached its request limit. Progress was saved.", 503) from None
+            raise SurveyError("google_unavailable", "Google could not return imagery.", 503) from None
         except (OSError, URLError):
-            raise SurveyError("google_unavailable", "Google 暂时无法返回影像。", 503) from None
+            raise SurveyError("google_unavailable", "Google could not return imagery.", 503) from None
 
     def vision(self, kind, schema, prompt, image, tokens, *, extra=None, image_limit=960):
         from openai import APIError, OpenAI
@@ -328,7 +328,7 @@ class GoogleSurvey:
                 return json.loads(response.output_text, object_pairs_hook=distinct_fields)
         except (APIError, ValueError):
             pass
-        raise SurveyError("vision_unavailable", "视觉服务暂时不可用，已保存取景进度。", 503)
+        raise SurveyError("vision_unavailable", "The vision service is temporarily unavailable. Photo progress was saved.", 503)
 
     def direct_camera(self, observations, goal, belongs):
         from house_survey_camera import camera_agent
@@ -380,7 +380,7 @@ class GoogleSurvey:
             full = files.enter_context(open_frame(original, native=True))
             plaque = files.enter_context(Image.open(BytesIO(crop), formats=("PNG", "JPEG")))
             if max(plaque.size) > 4096:
-                raise SurveyError("invalid_image", "门牌特写的尺寸异常。", 503)
+                raise SurveyError("invalid_image", "The number close-up has an invalid size.", 503)
             plaque.load()
             extras = [plaque]
             if comparison:
@@ -529,9 +529,9 @@ class GoogleSurvey:
             if status in ("ZERO_RESULTS", "NOT_FOUND"):
                 return None
             if status == "OVER_QUERY_LIMIT":
-                raise SurveyError("google_quota", "Google 当前达到请求限额，进度已保存。", 503)
+                raise SurveyError("google_quota", "Google has reached its request limit. Progress was saved.", 503)
             if status == "REQUEST_DENIED":
-                raise SurveyError("google_denied", "Google 拒绝了街景请求，请核对 API、密钥与计费。", 503)
+                raise SurveyError("google_denied", "Google rejected the Street View request. Check the API, key, and billing.", 503)
             if status != "OK" or not isinstance(value["pano_id"], str) or not value["pano_id"]:
                 raise ValueError
             location = {k: value["location"][k] for k in ("lat", "lng")}
@@ -541,7 +541,7 @@ class GoogleSurvey:
         except SurveyError:
             raise
         except (KeyError, ValueError, TypeError):
-            raise SurveyError("google_response", "Google 返回的街景机位无效。", 503) from None
+            raise SurveyError("google_response", "Google returned an invalid Street View position.", 503) from None
 
     def frame(self, pose, *, kind="photo"):
         raw = self.request("streetview", self.street_key, {"pano": pose["pano"], "source": "google", "heading": pose["heading"],
@@ -744,4 +744,4 @@ def open_frame(raw, *, native=False):
     except (OSError, ValueError, Image.DecompressionBombError):
         if photo is not None:
             photo.close()
-        raise SurveyError("invalid_image", "影像文件不可读取或尺寸不正确。", 503) from None
+        raise SurveyError("invalid_image", "The image could not be read or has invalid dimensions.", 503) from None

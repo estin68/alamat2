@@ -25,7 +25,7 @@ PHOTO_TYPES = {"data:image/jpeg;base64": "JPEG", "data:image/png;base64": "PNG",
 
 def operator_photo(value):
     if not isinstance(value, str) or len(value) > MAX_BASE64_LENGTH + 32:
-        raise SurveyError("invalid_recheck_photo", "请上传 2 MB 以内的 JPG、PNG 或 WebP 照片。")
+        raise SurveyError("invalid_recheck_photo", "Upload a JPG, PNG, or WebP photo up to 2 MB.")
     header, _, encoded = value.partition(",")
     try:
         raw = base64.b64decode(encoded, validate=True)
@@ -39,16 +39,16 @@ def operator_photo(value):
             photo.info["image_sha256"] = sha256(raw).hexdigest()
             return photo
     except (TypeError, ValueError, OSError, binascii.Error, Image.DecompressionBombError):
-        raise SurveyError("invalid_recheck_photo", "请上传 2 MB 以内的 JPG、PNG 或 WebP 照片。") from None
+        raise SurveyError("invalid_recheck_photo", "Upload a JPG, PNG, or WebP photo up to 2 MB.") from None
 
 
 def street_photo(pose):
     provider = GoogleSurvey(lambda _kind: None)
     if pose is None:
-        raise SurveyError("no_recheck_view", "这个户位暂无可复查的街景机位，请选择门牌照片。")
+        raise SurveyError("no_recheck_view", "This home has no Street View angle to recheck. Choose a photo of the number.")
     shot = provider.frame(pose)
     if shot is None:
-        raise SurveyError("no_recheck_view", "这个街景机位当前不可用，请选择门牌照片。")
+        raise SurveyError("no_recheck_view", "This Street View angle is unavailable. Choose a photo of the number.")
     photo = open_frame(shot[1])
     photo.info["image_sha256"] = sha256(shot[1]).hexdigest()
     return photo
@@ -109,21 +109,21 @@ def blind_crop_plate(photo, bbox, key):
 def check_photo(photo, hint, note, *, belongs=None):
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not key:
-        raise SurveyError("missing_vision_key", "请配置 OpenAI API Key 后重试。", 503)
+        raise SurveyError("missing_vision_key", "Configure the OpenAI API key and try again.", 503)
     try:
         result = locate_plate(photo, key, hint, note)
         literal = plate_literal(result.get("literal"))
         bbox = image_box(result.get("box"))
         if result.get("state") == "wrong_house":
-            return "wrong_house", None, "画面中的门牌疑似属于其他户位。", bbox
+            return "wrong_house", None, "The number in the photo may belong to another home.", bbox
         if result.get("state") != "visible" or not literal or not bbox:
-            return "unreadable", None, "原图中无法清楚读出目标门牌。", bbox
+            return "unreadable", None, "The original photo does not show a readable number.", bbox
         if belongs and not belongs(bbox):
-            return "wrong_house", None, "门牌的拍摄方向无法可靠对应这个户框。", bbox
+            return "wrong_house", None, "The viewing angle could not reliably match the number to this home.", bbox
         cropped = blind_crop_plate(photo, bbox, key)
         if not cropped or compare_literal(cropped) != compare_literal(literal):
-            return "unreadable", None, "原图读数未通过独立裁切复查。", bbox
+            return "unreadable", None, "The independent crop check did not confirm the original reading.", bbox
     except VisionError as error:
         raise SurveyError("vision_unavailable", str(error), 503) from None
     state = "found" if not hint else "matched" if compare_literal(literal) == compare_literal(hint) else "different"
-    return state, literal, "原图与独立裁切的门牌读数一致。", bbox
+    return state, literal, "The original and independently read crop agree.", bbox

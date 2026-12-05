@@ -2,30 +2,30 @@ import { houseOutcome } from './surveyHouseOutcomes.js';
 import { predictionBatchStatus } from './surveyPredictionVerification.js';
 
 const CAMERA_COPY = {
-  metadata: house => `正在为${house}找街景机位`,
-  camera_preview: house => `正在查看${house}的门面`,
-  camera_vision: house => `正在为${house}找合适的拍摄角度`,
-  exterior: house => `正在为${house}调整正面角度`,
-  capture: house => `正在拍摄${house}的街景`,
-  geometry: house => `正在定位${house}的入口`,
-  inspect: house => `正在检查${house}的照片`,
-  repair: house => `正在为${house}调整镜头`,
-  camera_repair: house => `正在为${house}调整镜头`,
-  plate_agent: house => `正在找${house}的门牌`,
-  plate: house => `正在读${house}的门牌`,
-  frontage_sign: house => `正在找${house}入口上的门牌`,
-  plate_crop: house => `正在读${house}的门牌特写`,
-  plate_focus: house => `正在放大核查${house}的门牌`,
-  plate_ownership: house => `正在核对门牌是否属于${house}`,
-  mounted_marker: house => `正在确认${house}门牌的位置`,
-  magnify: house => `正在放大${house}的门牌`,
-  native: house => `正在放大拍摄${house}的门牌`,
-  reframe: house => `正在调整${house}的拍摄构图`,
-  move: house => `正在给${house}换个角度拍`,
-  finish_surface: house => `正在整理${house}这个入口的取景结果`,
+  metadata: house => `Finding a Street View position for ${house}`,
+  camera_preview: house => `Inspecting the facade of ${house}`,
+  camera_vision: house => `Finding a clear angle for ${house}`,
+  exterior: house => `Framing a front view of ${house}`,
+  capture: house => `Capturing Street View for ${house}`,
+  geometry: house => `Locating the entrance to ${house}`,
+  inspect: house => `Checking the photos for ${house}`,
+  repair: house => `Adjusting the camera for ${house}`,
+  camera_repair: house => `Adjusting the camera for ${house}`,
+  plate_agent: house => `Looking for the number on ${house}`,
+  plate: house => `Reading the number on ${house}`,
+  frontage_sign: house => `Looking for a number at the entrance to ${house}`,
+  plate_crop: house => `Reading the number close-up for ${house}`,
+  plate_focus: house => `Zooming in to verify the number on ${house}`,
+  plate_ownership: house => `Checking whether the number belongs to ${house}`,
+  mounted_marker: house => `Checking where the number is mounted on ${house}`,
+  magnify: house => `Enlarging the number on ${house}`,
+  native: house => `Taking a close-up of the number on ${house}`,
+  reframe: house => `Reframing the photo for ${house}`,
+  move: house => `Trying another angle for ${house}`,
+  finish_surface: house => `Reviewing the entrance photos for ${house}`,
 };
 
-function meter(done, total, unit, verb = '已处理') {
+function meter(done, total, unit, verb = 'Processed') {
   return {
     text: `${verb} ${done}${total ? ' / ' + total : ''} ${unit}`,
     total,
@@ -37,23 +37,23 @@ export function cameraStatus(run) {
   const action = run.cameraActivity?.action;
   const house = run.houses.find(item => item.id === run.cameraActivity?.houseId);
   if (!house || !action) return {};
-  const label = `第 ${house.order} 户`;
+  const label = `home ${house.order}`;
   const shots = (house.shots || []).filter(shot => (shot.outlineVersion ?? 1) === (house.outlineVersion ?? 1));
   if (action === 'photo' || action === 'native_photo') {
     const planned = shots.findLast(shot => shot.state === 'planned');
-    if (planned?.role === 'detail') return { title: `正在拍${label}的门牌特写` };
-    if (planned?.role === 'gate') return { title: `正在拍${label}的院门` };
-    if (planned?.role === 'door') return { title: `正在拍${label}的入户门` };
+    if (planned?.role === 'detail') return { title: `Taking a close-up of the number on ${label}` };
+    if (planned?.role === 'gate') return { title: `Photographing the gate at ${label}` };
+    if (planned?.role === 'door') return { title: `Photographing the front door of ${label}` };
     if (planned?.role === 'exterior') {
-      const angle = planned.pose?.viewAngle === 'frontal' ? '正面照' : '门面照';
-      return { title: `正在给${label}拍${angle}` };
+      const angle = planned.pose?.viewAngle === 'frontal' ? 'front view' : 'facade view';
+      return { title: `Capturing a ${angle} of ${label}` };
     }
-    return { title: `正在给${label}拍街景照` };
+    return { title: `Capturing Street View for ${label}` };
   }
   const title = CAMERA_COPY[action]?.(label);
   const observed = shots.findLast(shot => shot.reading);
   const detail = action === 'move' && observed?.reading?.reason === 'occluded'
-    ? '上一张照片的入口或牌面被挡住了。' : null;
+    ? 'The previous photo had an obstructed entrance or number.' : null;
   return title ? { title, ...(detail && { detail }) } : {};
 }
 
@@ -71,7 +71,7 @@ export function latestSurveyPhoto(houses) {
   const { order, shot } = latest;
   const zoom = shot.reading?.zoom;
   const crop = zoom?.photoUrl && zoom.sourceDigest === shot.sha256 ? zoom.photoUrl : null;
-  return { order, url: crop || shot.photoUrl, caption: crop ? '门牌特写' : `第 ${shot.attempt} 张街景照` };
+  return { order, url: crop || shot.photoUrl, caption: crop ? 'Number close-up' : `Street View photo ${shot.attempt}` };
 }
 
 export function surveyTimeline(run, disconnected = false) {
@@ -83,59 +83,59 @@ export function surveyTimeline(run, disconnected = false) {
   let state = 'running';
 
   if (verifying) {
-    previous = '已按同一排的门牌顺序推算候选号码。';
-    current = '正在用街景核实推测门牌';
-    next = '核对后更新地图上的门牌状态。';
-    progress = meter(batch.done, batch.total, '户', '已检查');
+    previous = 'Estimated numbers using the numbering pattern along the row.';
+    current = 'Checking estimated numbers in Street View';
+    next = 'Update the number statuses on the map.';
+    progress = meter(batch.done, batch.total, 'homes', 'Checked');
   } else if (run.state === 'outlined') {
-    previous = '已检查选区内的卫星图和可用街景。';
-    current = p.total ? `已画出 ${p.total} 个户框` : '分户完成';
-    detail = p.total ? '户框已就绪，等待开始拍照。' : '这个选区里暂无可拍摄的户框。';
+    previous = 'Reviewed satellite imagery and available Street View for the area.';
+    current = p.total ? `Mapped ${p.total} home outlines` : 'Home outlines ready';
+    detail = p.total ? 'Review the outlines, then start taking photos.' : 'There are no home outlines to photograph in this area.';
     if (run.roofSummary) {
       const { paired, roofOnly, gateOnly } = run.roofSummary;
-      current = `${paired} 个屋顶已对上大门`;
-      detail = `虚线候选屋顶 ${roofOnly} 个，仅定位大门 ${gateOnly} 个。点大门可看街景依据。`;
+      current = `Matched ${paired} roof outlines to gates`;
+      detail = `Dashed outlines mark ${roofOnly} possible roofs. For ${gateOnly} homes, only the gate is located. Select a gate to see the Street View evidence.`;
     }
     state = 'complete';
   } else if (run.phase === 'partition') {
     const { segments, total } = run.partition || {};
-    previous = '已选定要调查的范围。';
-    current = '正在从卫星图找房子';
-    detail = '先找临街房屋，再用街景核对每户的入口。';
-    progress = meter(p.tiles, total, '张卫星图', '已查看');
-    next = '沿街核对每户的大门。';
+    previous = 'The survey area is selected.';
+    current = 'Finding homes in satellite imagery';
+    detail = 'Find homes along the street, then use Street View to check each entrance.';
+    progress = meter(p.tiles, total, 'satellite images', 'Reviewed');
+    next = 'Check each gate along the street.';
     if (segments || (total && p.tiles >= total)) {
-      previous = `已看完选区内的 ${p.tiles} 张卫星图。`;
-      current = segments?.done < segments?.total ? '正在沿街数大门' : '正在整理临街户框';
-      detail = segments ? '核实临街入口后，户框会出现在地图上。' : '正在找出要用街景核对的路段。';
-      progress = segments ? meter(segments.done, segments.total, '个街段', '已核对') : null;
+      previous = `Reviewed ${p.tiles} satellite images of the area.`;
+      current = segments?.done < segments?.total ? 'Counting gates along the street' : 'Organizing home outlines';
+      detail = segments ? 'Outlines appear on the map as street entrances are verified.' : 'Identifying street segments to check in Street View.';
+      progress = segments ? meter(segments.done, segments.total, 'street segments', 'Checked') : null;
       if (Number.isInteger(run.partition?.roofReviews)) {
-        current = '正在把屋顶和街景大门逐一配对';
-        detail = run.partition.roofReviews ? `已完成 ${run.partition.roofReviews} 次街景复查。` : '正在核对门柱和通向屋顶的车道。';
+        current = 'Matching roof outlines to gates in Street View';
+        detail = run.partition.roofReviews ? `Completed ${run.partition.roofReviews} Street View rechecks.` : 'Checking the gateposts and driveways that lead to each roof.';
         progress = null;
       }
-      next = run.previewOnly ? '户框就绪后，可以开始逐户拍照。' : '户框就绪后，开始逐户拍照。';
+      next = run.previewOnly ? 'Start taking photos once the outlines are ready.' : 'Photograph each home once the outlines are ready.';
     }
   } else if (run.phase === 'capture') {
-    previous = `已画出 ${p.total} 个户框。`;
-    current = '正在逐户拍门面';
-    progress = meter(p.captured, p.total, '户', '首轮已处理');
-    next = '用街景照片查找门牌。';
+    previous = `Mapped ${p.total} home outlines.`;
+    current = 'Photographing each facade';
+    progress = meter(p.captured, p.total, 'homes', 'First pass');
+    next = 'Look for house numbers in the Street View photos.';
   } else if (run.phase === 'read') {
     const first = run.readRound === 1;
-    previous = first || !run.readRound ? '已完成首轮街景取景。' : '已检查首轮门面照。';
-    current = first ? '正在从门面照找门牌' : '正在读门牌并补拍';
-    progress = meter(first ? p.gateRead : p.read, p.total, '户', '已检查');
-    next = first ? '换角度核查还没读清的门牌。' : '整理证据，有足够线索时标出推测门牌。';
+    previous = first || !run.readRound ? 'Completed the first round of Street View photos.' : 'Checked the first round of facade photos.';
+    current = first ? 'Looking for house numbers in facade photos' : 'Reading numbers and taking closer photos';
+    progress = meter(first ? p.gateRead : p.read, p.total, 'homes', 'Checked');
+    next = first ? 'Try different angles for numbers that were hard to read.' : 'Review the evidence and mark estimates where nearby numbers support them.';
   } else if (run.phase === 'report') {
-    previous = `已处理 ${p.read} 户的门牌证据。`;
-    current = '正在整理调查证据';
-    next = '在地图上查看逐户结果。';
+    previous = `Processed the number evidence for ${p.read} homes.`;
+    current = 'Organizing survey evidence';
+    next = 'View the results for each home on the map.';
   } else {
     const confirmed = run.houses.filter(house => houseOutcome(house).kind === 'confirmed').length;
-    previous = `已处理 ${p.read} / ${p.total} 户。`;
-    current = '调查完成';
-    detail = `${confirmed} 户已确认门牌。`;
+    previous = `Processed ${p.read} of ${p.total} homes.`;
+    current = 'Survey complete';
+    detail = `Verified house numbers for ${confirmed} homes.`;
     state = 'complete';
   }
 
@@ -143,16 +143,16 @@ export function surveyTimeline(run, disconnected = false) {
   const failed = run.state === 'failed' || verifying && batchState === 'failed';
   if (disconnected) {
     state = 'waiting';
-    current = '正在重新连接';
-    detail = '这里保留上次收到的进度。';
+    current = 'Reconnecting';
+    detail = 'Showing the last received progress.';
   } else if (paused || failed || run.state === 'cancelled' || run.problem?.retryAt) {
     state = 'waiting';
-    current = paused ? '调查已暂停' : failed ? '调查已中断' : run.state === 'cancelled' ? '调查已取消' : '正在等待重试';
-    detail = paused ? '继续后会接着上次的进度。' : '已保存上次的调查进度。';
+    current = paused ? 'Survey paused' : failed ? 'Survey interrupted' : run.state === 'cancelled' ? 'Survey canceled' : 'Waiting to retry';
+    detail = paused ? 'Resume to pick up where the survey stopped.' : 'The latest progress was saved.';
     next = null;
   } else if (run.state === 'queued' || verifying && batchState === 'queued') {
     state = 'waiting';
-    current = '等待后台开始调查';
+    current = 'Waiting for the survey to start';
     detail = null;
   } else if (run.state === 'running' && !verifying && ['capture', 'read'].includes(run.phase)) {
     const camera = cameraStatus(run);

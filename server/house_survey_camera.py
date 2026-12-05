@@ -280,7 +280,7 @@ def camera_agent(provider, observations, goal, belongs):
     except (APIError, AgentsException, TimeoutError):
         if implicated is not None:
             raise implicated
-        raise SurveyError("vision_unavailable", "OpenAI 暂时无法决定取景，请重试。", 503) from None
+        raise SurveyError("vision_unavailable", "OpenAI could not select a viewpoint. Try again.", 503) from None
     if selected is None or not 1 <= selected <= len(views) or not views[selected - 1].directed:
         return None
     return views[selected - 1]
@@ -364,7 +364,7 @@ def run_camera_director(task):
     try:
         return asyncio.run(asyncio.wait_for(task, timeout=33))
     except (APIError, AgentsException, TimeoutError):
-        raise SurveyError("vision_unavailable", "OpenAI 暂时无法决定取景，进度已保存。", 503) from None
+        raise SurveyError("vision_unavailable", "OpenAI could not select a viewpoint. Progress was saved.", 503) from None
 
 
 async def choose_survey_view(provider, role, frames, stations, history, lessons):
@@ -429,7 +429,7 @@ async def choose_survey_view(provider, role, frames, stations, history, lessons)
     await run_camera_tool(provider, "Alamat household survey camera", check_view_and_direct_camera, instructions, content,
                           "plate_agent")
     if not selected:
-        raise SurveyError("vision_unavailable", "OpenAI 未返回取景决定，后台将继续重试。", 503)
+        raise SurveyError("vision_unavailable", "OpenAI returned no viewpoint. The survey will retry.", 503)
     return selected[0]
 
 
@@ -470,7 +470,7 @@ async def choose_repaired_view(provider, role, frames, stations, requested, feed
         "Never retry a rejected action unchanged. Use finish_surface if none of the choices can help."
     ), content, "camera_repair")
     if not selected:
-        raise SurveyError("vision_unavailable", "OpenAI 未返回修正后的取景决定，已保存进度。", 503)
+        raise SurveyError("vision_unavailable", "OpenAI returned no revised viewpoint. Progress was saved.", 503)
     return selected[0]
 
 

@@ -35,8 +35,8 @@ export async function connectDeliveryVoice(token, signal, onDisconnect, onOffer)
       body: JSON.stringify({ token, sdp: peer.localDescription.sdp }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(18_000)]),
     });
-    if (response.status === 410) throw new Error('本单语音通行证已失效。');
-    if (!response.ok) throw new Error('语音服务暂不可用。请查看上方交收指引。');
+    if (response.status === 410) throw new Error('This order\'s voice pass has expired.');
+    if (!response.ok) throw new Error('Voice is unavailable. See the handoff instructions above.');
     const answer = await response.json();
     await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
     await new Promise((resolve, reject) => {
@@ -57,12 +57,12 @@ export async function connectDeliveryVoice(token, signal, onDisconnect, onOffer)
     signal.throwIfAborted();
     expiry = setTimeout(() => {
       close();
-      onDisconnect('本单语音已结束。');
+      onDisconnect('The voice session for this order has ended.');
     }, Math.max(0, answer.expiresAt - Date.now()));
     peer.onconnectionstatechange = () => {
       if (peer.connectionState !== 'failed') return;
       close();
-      onDisconnect('语音连接已断开。请查看上方交收指引。');
+      onDisconnect('Voice disconnected. See the handoff instructions above.');
     };
   } catch (error) {
     close();

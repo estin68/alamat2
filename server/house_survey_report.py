@@ -11,32 +11,33 @@ from PIL import Image, ImageDraw, ImageFont
 from shapely import get_parts
 from shapely.geometry import LineString, box, shape
 
+from house_survey_copy import english_archive
 from house_survey_geometry import SurveyGeometry, image_box
 from house_survey_store import atomic_bytes
 
 
 REASONS = {
-    "confirmed": "门牌已确认", "wrong_house": "号码或机位疑似属于邻户", "ambiguous": "号码或归属无法确定",
-    "hint_mismatch": "独立读数与线索不同",
-    "duplicate_number": "相邻户已有相同门牌，仍需核对归属",
-    "conflicting_reads": "门牌读数有冲突",
-    "independent_view_unavailable": "旧记录仅一个机位读清，可用已保存的原图和特写核实归属",
-    "no_verified_plate": "已区分临街大门，固定门牌尚待核实",
-    "partial_plate": "已确认门牌属于本户，仍有字符未读清",
-    "unreadable": "有牌但字迹不清", "occluded": "入口或牌面被遮挡", "not_visible": "取景里未见门牌",
-    "possible_no_plate": "屋门和大门均未看见门牌，可能未挂牌", "incomplete_views": "屋门或大门取景不足，门牌情况待核",
-    "no_coverage": "这户门前无街景", "no_station": "没有对得准本户的机位", "no_image": "机位未返回照片",
-    "uncertain_outline": "户框或临街归属待核", "unresolved_row": "房排待拆分", "satellite_gap": "卫星影像缺口",
-    "correct": "人工确认", "corrected": "人工更正", "rejected": "人工标记错户",
-    "located": "人工校正入口", "first_pass": "逐户首拍", "off_front_road": "机位偏离本户的临街道路",
-    "too_far": "机位距离超过上限", "outside_frontage": "机位落在本户面宽以外",
-    "blocked_sightline": "视线偏离临街边或穿过其他户框", "facade_out_of_frame": "屋门立面超出首照视野",
-    "missing_facade": "缺少可定位的屋门立面", "angle_too_oblique": "机位角度过斜", "gate_out_of_frame": "临街大门超出视野",
+    "confirmed": "House number verified", "wrong_house": "The number or view may belong to a neighboring home", "ambiguous": "The number or its entrance is uncertain",
+    "hint_mismatch": "The independent reading differs from the clue",
+    "duplicate_number": "A neighboring home has the same number. Check which entrance it belongs to.",
+    "conflicting_reads": "The photos produced conflicting readings",
+    "independent_view_unavailable": "Only one archived view shows a clear number. Check its original photo and close-up to verify the entrance.",
+    "no_verified_plate": "Street gates were distinguished. The house number still needs verification.",
+    "partial_plate": "The number belongs to this home, but some characters are unreadable",
+    "unreadable": "Number visible but unreadable", "occluded": "Entrance or number obstructed", "not_visible": "No number visible in this view",
+    "possible_no_plate": "No number was seen on the front door or gate", "incomplete_views": "The views of the front door or gate were insufficient to check the number",
+    "no_coverage": "No Street View coverage in front of this home", "no_station": "No viewpoint aligned with this home", "no_image": "No photo returned for this viewpoint",
+    "uncertain_outline": "Home outline or frontage needs review", "unresolved_row": "Row boundaries need review", "satellite_gap": "Gap in satellite imagery",
+    "correct": "Manually verified", "corrected": "Manually corrected", "rejected": "Marked as the wrong home",
+    "located": "Entrance corrected manually", "first_pass": "First facade photo", "off_front_road": "Viewpoint is off this home's frontage street",
+    "too_far": "Viewpoint is too far away", "outside_frontage": "Viewpoint is outside the width of this home",
+    "blocked_sightline": "The camera points away from the frontage or across another home", "facade_out_of_frame": "The front door is outside the first photo",
+    "missing_facade": "The front door location could not be determined", "angle_too_oblique": "Camera angle is too oblique", "gate_out_of_frame": "The street gate is outside the frame",
 }
-ROLES = {"exterior": "整户外观首拍", "door": "入户门", "gate": "补拍 · 整个大门",
-         "detail": "补拍 · 目标门牌特写", "alternate": "补拍 · 大门另一机位"}
-VERIFY_STATUSES = {"matched": "实拍相符", "corrected": "已按实拍更正", "unverified": "仍待核实",
-                   "conflict": "发现不同读数，归属或号码待核", "pending": "等待核实", "running": "正在核实"}
+ROLES = {"exterior": "First facade photo", "door": "Front door", "gate": "Follow-up · Full gate",
+         "detail": "Follow-up · Number close-up", "alternate": "Follow-up · Gate from another angle"}
+VERIFY_STATUSES = {"matched": "Matched in Street View", "corrected": "Corrected from Street View", "unverified": "Unverified",
+                   "conflict": "Conflicting readings need review", "pending": "Awaiting verification", "running": "Verifying"}
 STYLE = """
 :root{color-scheme:light;--ink:#24322f;--muted:#56645f;--line:#e0e7df;--paper:#f3f5ef;--accent:#135a46}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
@@ -61,14 +62,14 @@ def text(value):
 
 
 def shown(value):
-    return REASONS.get(value, value or "等待处理")
+    return REASONS.get(value, value or "Pending")
 
 
 def verification_reason(check):
     note = check.get("observation")
     reason = shown(check.get("reason"))
     if note and check.get("reason") == "unreadable":
-        return f"{reason}。{note}"
+        return f"{reason.rstrip('. ')}. {note}"
     return note or reason
 
 
@@ -80,18 +81,18 @@ def moment(value):
 
 def location(value):
     if not value:
-        return "待定位"
+        return "Location pending"
     return f"{value['lat']:.7f}, {value['lng']:.7f}"
 
 
 def page(title, body):
-    return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{text(title)} · Alamat</title><style>{STYLE}</style></head><body><main>{body}</main></body></html>"""
 
 
 def headline(run, title, back=""):
-    source = "Google Maps / Street View" if run["source"] == "google" else "模拟街区 · 合成影像"
+    source = "Google Maps / Street View" if run["source"] == "google" else "Simulated neighborhood · Synthetic imagery"
     return (f"<header>{back}<p class='meta'>Alamat · {source}</p><h1>{title}</h1>"
             f"<small>{text(run['id'])} · {moment(run['createdAt'])}</small></header>")
 
@@ -161,37 +162,37 @@ def overview(run):
         review = latest(house)
         result = house["effective"]
         prediction = (house["result"] or {}).get("prediction")
-        value = shown_plate(result) or (f"推测 {prediction['plate']}" if prediction else "—")
+        value = shown_plate(result) or (f"Estimated {prediction['plate']}" if prediction else "—")
         status = shown(result["reason"])
         verification = house.get("predictionVerification")
         if verification and not result.get("visiblePrefix"):
             status = VERIFY_STATUSES.get(verification["status"], status)
             if verification["status"] == "conflict" and verification.get("evidence"):
                 literals = dict.fromkeys(item["literal"] for item in verification["evidence"])
-                status += " · 照片读数 " + "、".join(literals)
+                status += " · Photo readings " + ", ".join(literals)
             if verification["status"] == "unverified" and verification.get("reason"):
                 status += " · " + verification_reason(verification)
         if review:
-            status += " · 已复核"
+            status += " · Reviewed"
         entrance = arrival(house)
-        rows.append(f"<tr><td><a href='houses/{house['id']}.html'>第 {house['order']} 户</a></td>"
+        rows.append(f"<tr><td><a href='houses/{house['id']}.html'>Home {house['order']}</a></td>"
                     f"<td>{text(value)}</td><td>{text(status)}</td><td>{location(entrance)}</td>"
                     f"<td>{sum(bool(shot['filename']) for shot in house['shots'])}</td></tr>")
     if not rows:
-        rows.append("<tr><td colspan='5'>这个选区未找到可拍摄的独立户框。</td></tr>")
+        rows.append("<tr><td colspan='5'>No individual home outlines could be photographed in this area.</td></tr>")
     gaps = "".join(f"<li>{text(shown(gap['issue']))} · {text(gap.get('anchor') or '')}</li>" for gap in run["gaps"])
-    gap_section = f"<section class='card'><h2>待核区段</h2><ul>{gaps}</ul></section>" if gaps else ""
+    gap_section = f"<section class='card'><h2>Segments to review</h2><ul>{gaps}</ul></section>" if gaps else ""
     progress = run["progress"]
     confirmed = sum(house["effective"]["plateStatus"] == "confirmed" for house in run["houses"])
     predicted = sum(bool((house["result"] or {}).get("prediction")) and not shown_plate(house["effective"])
                     for house in run["houses"])
     partial = sum(bool(house["effective"].get("visiblePrefix")) for house in run["houses"])
-    metrics = [("目标户", progress["total"]), ("首照已处理", progress["captured"]), ("识别已处理", progress["read"]),
-               ("已确认门牌", confirmed), ("推测门牌", predicted)]
+    metrics = [("Target homes", progress["total"]), ("First photos processed", progress["captured"]), ("Number checks processed", progress["read"]),
+               ("Verified numbers", confirmed), ("Estimated numbers", predicted)]
     if partial:
-        metrics.append(("部分读清", partial))
+        metrics.append(("Partial numbers", partial))
     cards = "".join(f"<div class='metric'><small>{label}</small><strong>{value}</strong></div>" for label, value in metrics)
-    parent = (f"<p><a href='../{run['parentId']}/index.html'>查看修正前调查</a></p>" if run["parentId"] else "")
+    parent = (f"<p><a href='../{run['parentId']}/index.html'>View survey before corrections</a></p>" if run["parentId"] else "")
     check = run.get("predictionVerification")
     checked = ""
     if check:
@@ -207,8 +208,8 @@ def overview(run):
                     photo = "photos/" + text(best["filename"])
                     status = VERIFY_STATUSES[item["status"]]
                     note = verification_reason(item)
-                    figures.append(f"<figure><a href='{photo}'><img loading='lazy' src='{photo}' alt='本户核实时的街景'></a>"
-                                   f"<figcaption><a href='houses/{house['id']}.html'>第 {house['order']} 户 · {status}</a>"
+                    figures.append(f"<figure><a href='{photo}'><img loading='lazy' src='{photo}' alt='Street View used to check this home'></a>"
+                                   f"<figcaption><a href='houses/{house['id']}.html'>Home {house['order']} · {status}</a>"
                                    f"<br>{text(note)}</figcaption></figure>")
                 continue
             if item.get("status") not in ("matched", "corrected"):
@@ -216,20 +217,20 @@ def overview(run):
             for proof in item.get("evidence", []):
                 photo = "photos/" + text(PurePosixPath(proof["photoUrl"]).name)
                 crop = "zoom/" + text(PurePosixPath(proof["zoomUrl"]).name)
-                figures.append(f"<figure><div class='photos'><a href='{photo}'><img loading='lazy' src='{photo}' alt='该户街景原图'></a>"
-                               f"<a href='{crop}'><img loading='lazy' src='{crop}' alt='固定门牌特写'></a></div>"
-                               f"<figcaption><a href='houses/{house['id']}.html'>第 {house['order']} 户 · 实读 {text(proof['literal'])}</a>"
-                               f" · 第 {int(proof['attempt'])} 张</figcaption></figure>")
+                figures.append(f"<figure><div class='photos'><a href='{photo}'><img loading='lazy' src='{photo}' alt='Original Street View photo of this home'></a>"
+                               f"<a href='{crop}'><img loading='lazy' src='{crop}' alt='Close-up of the house number'></a></div>"
+                               f"<figcaption><a href='houses/{house['id']}.html'>Home {house['order']} · Read {text(proof['literal'])}</a>"
+                               f" · Photo {int(proof['attempt'])}</figcaption></figure>")
         gallery = f"<div class='verified-plates'>{''.join(figures)}</div>" if figures else ""
-        checked = (f"<section class='card' id='verification'><h2>推测门牌复核</h2><p>已处理 {int(check['done'])} / {int(check['total'])} 户 · "
-                   f"实拍相符 {int(check['matched'])} · 已更正 {int(check['corrected'])} · "
-                   f"未核实 {int(check['unverified'])} · 不同读数待核 {int(check['conflict'])}</p>{gallery}</section>")
-    return page("逐户证据", headline(run, "逐户证据") + parent + checked + f"""
-<div class="metrics">{cards}</div><section class="card"><figure><img class="plan" src="plan.png" alt="选区、分户框与到达点" width="920" height="420">
-<figcaption>编号为拍摄顺序 · 深绿点为到达点 · 浅棕区为待核范围</figcaption></figure></section>
-<section class="card scroll"><table><thead><tr><th>户序</th><th>门牌</th><th>结论</th>
-<th>入口经纬度</th><th>照片</th></tr></thead><tbody>{''.join(rows)}</tbody></table></section>{gap_section}
-<details><summary>选区与请求记录</summary><pre>{text(json.dumps({'selection': run['selection'], 'usage': run['usage']}, ensure_ascii=False, indent=2))}</pre></details>
+        checked = (f"<section class='card' id='verification'><h2>Estimated number verification</h2><p>Checked {int(check['done'])} / {int(check['total'])} homes · "
+                   f"Matched in Street View {int(check['matched'])} · Corrected {int(check['corrected'])} · "
+                   f"Unverified {int(check['unverified'])} · Conflicting readings {int(check['conflict'])}</p>{gallery}</section>")
+    return page("Survey evidence", headline(run, "Survey evidence") + parent + checked + f"""
+<div class="metrics">{cards}</div><section class="card"><figure><img class="plan" src="plan.png" alt="Survey area, home outlines, and arrival points" width="920" height="420">
+<figcaption>Numbers show the order of capture · Dark green dots mark arrival points · Tan areas need review</figcaption></figure></section>
+<section class="card scroll"><table><thead><tr><th>Home</th><th>House number</th><th>Result</th>
+<th>Entrance coordinates</th><th>Photos</th></tr></thead><tbody>{''.join(rows)}</tbody></table></section>{gap_section}
+<details><summary>Area and request details</summary><pre>{text(json.dumps({'selection': run['selection'], 'usage': run['usage']}, ensure_ascii=False, indent=2))}</pre></details>
 """)
 
 
@@ -248,28 +249,28 @@ def google_view(pose):
 
 
 def frame(shot, source):
-    label = "补拍 · 整户外观" if shot["role"] == "exterior" and shot["attempt"] > 1 else ROLES[shot["role"]]
+    label = "Follow-up · Full facade" if shot["role"] == "exterior" and shot["attempt"] > 1 else ROLES[shot["role"]]
     angle = (shot.get("pose") or {}).get("viewAngle")
     if angle in ("frontal", "oblique"):
-        label += " · 正面" if angle == "frontal" else " · 斜角"
-    trigger = f"<p>补拍原因 · {text(shown(shot['trigger']))}</p>" if shot.get("trigger") and shot["attempt"] > 1 else ""
+        label += " · Front view" if angle == "frontal" else " · Oblique view"
+    trigger = f"<p>Reason for follow-up · {text(shown(shot['trigger']))}</p>" if shot.get("trigger") and shot["attempt"] > 1 else ""
     search = shot.get("search") or {}
     if search.get("captureSource") == "native":
-        label += " · Google 原生街景"
+        label += " · Google Street View"
     if search.get("basedOn"):
-        trigger += f"<p>依据第 {int(search['basedOn'])} 张</p>"
+        trigger += f"<p>Based on photo {int(search['basedOn'])}</p>"
     rejected = "".join(f"<li>{location(stop['point'])} · {text(shown(stop['reason']))}</li>"
                        for stop in search.get("rejected", []))
     queries = " · ".join(location(point) for point in search.get("samples", []))
-    checks = (f"<details><summary>机位查询记录</summary><p>搜索位置 · {text(queries)}</p>"
-              f"<p>合格机位 {len(search.get('cameras', []))} 个</p><ul>{rejected}</ul></details>") if "samples" in search else ""
+    checks = (f"<details><summary>Viewpoint search</summary><p>Locations checked · {text(queries)}</p>"
+              f"<p>Eligible viewpoints · {len(search.get('cameras', []))}</p><ul>{rejected}</ul></details>") if "samples" in search else ""
     if not shot["filename"]:
         return f"<article><h2>{label}</h2>{trigger}<p>{text(shown(shot['state']))}</p>{checks}</article>"
     pose = shot["pose"]
     reading = shot["reading"] or {}
     openings = shot["openings"] or {}
-    marks = marker(reading.get("box"), "", "门牌候选") + marker(openings.get("gate"), "opening", "Gate") + marker(openings.get("door"), "opening", "入户门")
-    replay = f" · <a href='{text(google_view(pose))}'>Google 当前街景</a>" if source == "google" else ""
+    marks = marker(reading.get("box"), "", "Possible house number") + marker(openings.get("gate"), "opening", "Gate") + marker(openings.get("door"), "opening", "Front door")
+    replay = f" · <a href='{text(google_view(pose))}'>Open in Google Street View</a>" if source == "google" else ""
     reason = f"<p>{text(shown(reading.get('reason')))} {text(reading.get('literal'))}</p>"
     zoom = reading.get("zoom")
     zoom_result = ""
@@ -277,28 +278,28 @@ def frame(shot, source):
         crop = ""
         if zoom.get("filename"):
             path = text(zoom["filename"])
-            crop = f"<a class='frame' href='../zoom/{path}'><img src='../zoom/{path}' alt='放大的门牌证据'></a>"
+            crop = f"<a class='frame' href='../zoom/{path}'><img src='../zoom/{path}' alt='Enlarged house number evidence'></a>"
         literal = zoom.get("literal") or zoom.get("candidate") or shown_plate(zoom)
         literal = " ".join(value for value in (literal, zoom.get("streetMarking")) if value)
         detail = zoom.get("detail") or {}
-        detail_label = "换角度原图" if detail.get("purpose") == "obstruction_check" else "街景特写原图"
+        detail_label = "Original photo from another angle" if detail.get("purpose") == "obstruction_check" else "Original Street View close-up"
         native = f"<a href='../frontage/{text(detail['sha256'])}'>{detail_label}</a>" if detail.get("sha256") else ""
         observation = f"<p>{text(zoom['observation'])}</p>" if zoom.get("observation") else ""
-        zoom_result = f"<h3>门牌特写</h3>{crop}<p>{text(shown(zoom['reason']))} <strong>{text(literal)}</strong></p>{native}{observation}"
-    info = f"街景机位 {location(pose['point'])} · 朝向 {pose['heading']}° · 俯仰 {pose['pitch']}° · 视角 {pose['fov']}°"
+        zoom_result = f"<h3>Number close-up</h3>{crop}<p>{text(shown(zoom['reason']))} <strong>{text(literal)}</strong></p>{native}{observation}"
+    info = f"Street View position {location(pose['point'])} · Heading {pose['heading']}° · Pitch {pose['pitch']}° · Field of view {pose['fov']}°"
     return f"""<article><h2>{label}</h2><figure><div class="frame">
 <img src="../photos/{shot['filename']}" alt="{label}" width="640" height="640">{marks}</div>
-<figcaption>{text(pose.get('credit'))} · 影像日期 {text(pose.get('date') or '未提供')}<br>{text(info)}</figcaption></figure>
-{trigger}{reason}<a href="../photos/{shot['filename']}">打开原图</a>{replay}{checks}{zoom_result}
-<details><summary>取证记录</summary><small>户框版本 {shot['outlineVersion']} · 取景 {moment(shot['capturedAt'])}</small><pre>{text(shot['sha256'])}</pre></details></article>"""
+<figcaption>{text(pose.get('credit'))} · Image date {text(pose.get('date') or 'Unknown')}<br>{text(info)}</figcaption></figure>
+{trigger}{reason}<a href="../photos/{shot['filename']}">Open original photo</a>{replay}{checks}{zoom_result}
+<details><summary>Capture details</summary><small>Outline version {shot['outlineVersion']} · Captured {moment(shot['capturedAt'])}</small><pre>{text(shot['sha256'])}</pre></details></article>"""
 
 
-CAMERA_ACTIONS = {"native": "放大拍门牌", "reframe": "调整构图", "move": "换机位",
-                  "finish_surface": "结束检查这处入口"}
-CAMERA_FEEDBACK = {"outside_frame": "目标超出画面", "outside_house": "区域未能对准本户",
-                   "missing_region": "缺少要拍的位置", "same_view": "已有同样的照片",
-                   "visited_station": "这个机位已查看", "unknown_station": "当前机位不可用",
-                   "reframe_limit": "同一机位已多次调整"}
+CAMERA_ACTIONS = {"native": "Capture a number close-up", "reframe": "Reframe the photo", "move": "Change viewpoint",
+                  "finish_surface": "Finish checking this entrance"}
+CAMERA_FEEDBACK = {"outside_frame": "Target outside the frame", "outside_house": "The frame did not line up with this home",
+                   "missing_region": "No target location", "same_view": "This photo is already saved",
+                   "visited_station": "This viewpoint was already checked", "unknown_station": "This viewpoint is unavailable",
+                   "reframe_limit": "This viewpoint has already been adjusted several times"}
 
 
 def camera_panel(house):
@@ -308,73 +309,73 @@ def camera_panel(house):
     photos = {shot["attempt"]: shot["filename"] for shot in house["shots"] if shot["filename"]}
     for entry in steps:
         request, result = entry["requested"], entry["result"]
-        label = ("调整后 · " if entry["repair"] else "") + CAMERA_ACTIONS.get(request.get("kind"), "请求取景")
+        label = ("Adjusted · " if entry["repair"] else "") + CAMERA_ACTIONS.get(request.get("kind"), "Request photo")
         if request.get("fov") is not None:
             label += f" · {request['fov']:g}°"
         outcome = CAMERA_FEEDBACK.get(result.get("reason"), "")
         if result.get("minimumFov") is not None:
-            outcome += f"。同一机位可调至 {result['minimumFov']:g}°"
+            outcome += f" · Widen this view to {result['minimumFov']:g}°"
         photo = result.get("photo") or {}
         if result["status"] == "ready":
-            outcome = "Google 没返回照片" if photo.get("state") == "no_image" else (
-                "改用 Google 静态街景" if photo.get("source") == "static_fallback" else "已取景")
+            outcome = "Google returned no photo" if photo.get("state") == "no_image" else (
+                "Switched to Google static Street View" if photo.get("source") == "static_fallback" else "Photo captured")
         link = ""
         if filename := photos.get(photo.get("attempt")):
-            link = f" <a href='../photos/{text(filename)}'>第 {int(photo['attempt'])} 张</a> · {photo['fov']:g}°"
+            link = f" <a href='../photos/{text(filename)}'>Photo {int(photo['attempt'])}</a> · {photo['fov']:g}°"
         rows.append(f"<li><b>{text(label)}</b> {text(outcome)}{link}</li>")
-    return "<section class='card'><h2>AI 取景过程</h2><ol>" + "".join(rows) + "</ol></section>"
+    return "<section class='card'><h2>AI photo capture</h2><ol>" + "".join(rows) + "</ol></section>"
 
 
 def household(run, house, prior_outlines):
-    title = f"第 {house['order']} 户"
+    title = f"Home {house['order']}"
     result = house["result"] or {}
     gate_check = house.get("gateResult")
-    gate_line = (f"<p>第一轮外部 gate · {text(shown(gate_check['reason']))} {text(gate_check.get('plate'))}</p>"
+    gate_line = (f"<p>First pass · Street gate · {text(shown(gate_check['reason']))} {text(gate_check.get('plate'))}</p>"
                  if gate_check else "")
     prediction = result.get("prediction") if not shown_plate(house["effective"]) else None
     prediction_line = ""
     if prediction:
-        anchors = " 与 ".join(f"第 {item['order']} 户 {item['plate']}" for item in prediction["anchors"])
-        prediction_line = f"<p class='notice'>推测门牌 <strong>{text(prediction['plate'])}</strong> · 按 {text(anchors)} 的编号规律</p>"
-    marking = f" · 街道标记 {text(result['streetMarking'])}" if result.get("streetMarking") else ""
+        anchors = " and ".join(f"home {item['order']} (No. {item['plate']})" for item in prediction["anchors"])
+        prediction_line = f"<p class='notice'>Estimated number <strong>{text(prediction['plate'])}</strong> · Based on {text(anchors)}</p>"
+    marking = f" · Street label {text(result['streetMarking'])}" if result.get("streetMarking") else ""
     if result.get("inscription") and result["inscription"] != result.get("plate"):
-        marking += f" · 牌面原文 {text(result['inscription'])}"
-    shared = (f"<p>首拍和第 {text(result['sharedGateWith'])} 户取到了同一个 gate，户框归属待核。</p>"
+        marking += f" · Number as written {text(result['inscription'])}"
+    shared = (f"<p>The first photo and the photo for home {text(result['sharedGateWith'])} showed the same gate. The boundary needs review.</p>"
               if result.get("sharedGateWith") else "")
     gate_match = (gate_check or {}).get("gateResolution") or {}
     if gate_match.get("status") == "distinct":
         gate_photo = next((s for s in house["shots"] if s["attempt"] == gate_match.get("attempt")), None)
-        shared = "<p>已在街景中区分相邻两户的大门。"
+        shared = "<p>Street View shows separate gates for the two neighboring homes."
         if gate_photo and gate_photo.get("filename"):
-            shared += f" <a href='../photos/{text(gate_photo['filename'])}'>查看这户的入口照片</a>"
+            shared += f" <a href='../photos/{text(gate_photo['filename'])}'>View the entrance photo</a>"
         shared += "</p>"
     boundary = house.get("gateBoundary") or {}
     if boundary.get("run") and boundary.get("views"):
         view = boundary["views"][0]
-        shared += (f'<p>分户依据 · {text(boundary["cue"])} '
-                   f'<a href="../../{text(boundary["run"])}/frontage/{text(view["sha256"])}">查看大门原图</a></p>')
+        shared += (f'<p>Boundary evidence · {text(boundary["cue"])} '
+                   f'<a href="../../{text(boundary["run"])}/frontage/{text(view["sha256"])}">View original gate photo</a></p>')
     source_orders = house.get("previousOrders", [])
-    source_note = f"<p>原户序 {text('、'.join(map(str, source_orders)))}</p>" if source_orders else ""
+    source_note = f"<p>Original home order {text(', '.join(map(str, source_orders)))}</p>" if source_orders else ""
     entrance = house["entrance"] or {}
     review_lines = "".join(f"<li>{moment(review['at'])} · {text(shown(review['action']))} {text(review.get('literal'))} "
                            f"{text(shown(review['reason'])) if review.get('reason') else ''} {text(review.get('note'))} "
                            f"{location(review['point']) if review.get('point') else ''}</li>"
                            for review in house["reviews"])
-    reviews = f"<section class='card'><h2>人工复核记录</h2><ol>{review_lines}</ol></section>" if review_lines else ""
+    reviews = f"<section class='card'><h2>Manual review history</h2><ol>{review_lines}</ol></section>" if review_lines else ""
     samples = "".join(frame(shot, run["source"]) for shot in house["shots"])
     gate, door = entrance.get("gate"), entrance.get("door")
     effective = house["effective"]
-    status = {"estimated": "估算", "verified": "已核实", "unlocated": "待定位"}[effective["entranceStatus"]]
-    previous = "".join(f"<a href='../../{h['run']}/houses/{h['house']}.html'>先前户框 v{h['version']}</a> "
+    status = {"estimated": "Estimated", "verified": "Verified", "unlocated": "Location pending"}[effective["entranceStatus"]]
+    previous = "".join(f"<a href='../../{h['run']}/houses/{h['house']}.html'>Earlier outline v{h['version']}</a> "
                        for h in house.get("derivedFrom", []) if h["run"] != run["id"] and h.get("hasEvidence"))
-    header = headline(run, title, '<p><a href="../index.html">返回逐户证据</a></p>')
+    header = headline(run, title, '<p><a href="../index.html">Back to survey evidence</a></p>')
     verification = verification_panel(house)
     return page(title, header + f"""
-<section class="card"><h2>当前门牌 · {text(shown_plate(effective) or ('推测 ' + str(prediction['plate']) if prediction else '待核'))}</h2><p>{text(shown(effective['reason']))}</p>
-<p>默认入口（{status}） {location(effective['primary'])} · 户框版本 {house['outlineVersion']}</p>{source_note}{previous}
-<h3>AI 结论 · {text(shown(result.get('reason')))}</h3>
-{gate_line}<p>实读门牌 <strong>{text(shown_plate(result) or '—')}</strong>{marking}</p>{prediction_line}{shared}<p>Gate {location(gate)} · 入户门 {location(door)}</p>
-<details><summary>户框与入口依据</summary><p><a href="../plan.png">查看这户在整批户框中的位置</a></p><pre>{text(json.dumps({'geometry': house['geometry'], 'entrance': entrance, 'priorOutlines': prior_outlines}, ensure_ascii=False, indent=2))}</pre></details></section>
+<section class="card"><h2>Current house number · {text(shown_plate(effective) or ('Estimated ' + str(prediction['plate']) if prediction else 'Pending review'))}</h2><p>{text(shown(effective['reason']))}</p>
+<p>Arrival point ({status}) {location(effective['primary'])} · Outline version {house['outlineVersion']}</p>{source_note}{previous}
+<h3>AI result · {text(shown(result.get('reason')))}</h3>
+{gate_line}<p>Number read <strong>{text(shown_plate(result) or '—')}</strong>{marking}</p>{prediction_line}{shared}<p>Gate {location(gate)} · Front door {location(door)}</p>
+<details><summary>Home outline and entrance evidence</summary><p><a href="../plan.png">View this home on the survey map</a></p><pre>{text(json.dumps({'geometry': house['geometry'], 'entrance': entrance, 'priorOutlines': prior_outlines}, ensure_ascii=False, indent=2))}</pre></details></section>
 {verification}{camera_panel(house)}{reflection_panel(house)}{reviews}<div class="shots">{samples}</div>""")
 
 
@@ -386,11 +387,11 @@ def reflection_panel(house):
     photo = photos.get(reflection.get("evidenceAttempt"))
     if not photo or photo["sha256"] != reflection.get("evidenceDigest"):
         return ""
-    source = f"<a href='../photos/{text(photo['filename'])}'>第 {photo['attempt']} 张成功原图</a>"
+    source = f"<a href='../photos/{text(photo['filename'])}'>Photo {photo['attempt']} · Verified original</a>"
     contrast = photos.get(reflection.get("contrastAttempt"))
     if contrast and contrast["sha256"] == reflection.get("contrastDigest"):
-        source += f" · <a href='../photos/{text(contrast['filename'])}'>第 {contrast['attempt']} 张对照原图</a>"
-    return (f"<section class='card'><h2>这户的取景经验</h2><p>{text(reflection.get('cue'))}</p><p>{text(reflection['technique'])}</p>"
+        source += f" · <a href='../photos/{text(contrast['filename'])}'>Photo {contrast['attempt']} · Comparison photo</a>"
+    return (f"<section class='card'><h2>What worked at this home</h2><p>{text(reflection.get('cue'))}</p><p>{text(reflection['technique'])}</p>"
             f"<p>{text(reflection.get('obstruction') or '')}</p>{source}</section>")
 
 
@@ -402,25 +403,29 @@ def verification_panel(house):
     for item in check.get("evidence", []):
         photo = text(PurePosixPath(item["photoUrl"]).name)
         crop = text(PurePosixPath(item["zoomUrl"]).name)
-        figures.append(f"<figure><a href='../photos/{photo}'>第 {int(item['attempt'])} 张原图</a>"
-                       f"<a class='frame' href='../zoom/{crop}'><img loading='lazy' src='../zoom/{crop}' alt='独立复读的门牌特写'></a>"
-                       f"<figcaption>实读 {text(item.get('literal'))}</figcaption></figure>")
+        figures.append(f"<figure><a href='../photos/{photo}'>Photo {int(item['attempt'])} · Original photo</a>"
+                       f"<a class='frame' href='../zoom/{crop}'><img loading='lazy' src='../zoom/{crop}' alt='Independently read number close-up'></a>"
+                       f"<figcaption>Read {text(item.get('literal'))}</figcaption></figure>")
     reason = check.get("reason")
-    status = VERIFY_STATUSES.get(check["status"], "等待核实")
+    status = VERIFY_STATUSES.get(check["status"], "Awaiting verification")
     explanation = verification_reason(check) if reason and reason not in ("matched", "corrected") else ""
     best = next((s for s in house["shots"] if s["attempt"] == check.get("bestAttempt") and s["filename"]), None)
-    best_link = f"<a href='../photos/{text(best['filename'])}'>查看第 {best['attempt']} 张现场原图</a>" if best else ""
-    return (f"<section class='card'><h2>推测门牌复核 · {text(status)}</h2><p>原预测 {text(check['expected'])} · "
-            f"实读 {text(check.get('observed') or '—')}</p><p>{text(explanation)} {best_link}</p>"
+    best_link = f"<a href='../photos/{text(best['filename'])}'>View photo {best['attempt']} · Original Street View</a>" if best else ""
+    return (f"<section class='card'><h2>Estimated number verification · {text(status)}</h2><p>Original estimate {text(check['expected'])} · "
+            f"Read {text(check.get('observed') or '—')}</p><p>{text(explanation)} {best_link}</p>"
             f"<div class='shots'>{''.join(figures)}</div></section>")
 
 
+def render_household(store, run, house):
+    prior = [{"source": ref, "outlines": store.outlines(ref["run"], ref["house"], ref["version"])}
+             for ref in house.get("derivedFrom", [])]
+    return household(run, house, prior)
+
+
 def write_reports(store, run_id):
-    run = store.snapshot(run_id)
+    run = english_archive(store.snapshot(run_id))
     root = store.evidence / run_id
     for house in run["houses"]:
-        prior = [{"source": ref, "outlines": store.outlines(ref["run"], ref["house"], ref["version"])}
-                 for ref in house.get("derivedFrom", [])]
-        atomic_bytes(root / "houses" / f"{house['id']}.html", household(run, house, prior).encode())
+        atomic_bytes(root / "houses" / f"{house['id']}.html", render_household(store, run, house).encode())
     atomic_bytes(root / "plan.png", plan_image(run))
     atomic_bytes(root / "index.html", overview(run).encode())

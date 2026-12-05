@@ -410,7 +410,7 @@ h2 { font-size: 4.9cqw; }
   inset: 0;
   display: grid;
   place-items: center;
-  content: "样例缺图";
+  content: "Sample photo missing";
   color: var(--muted);
   font-size: max(12px, 1.15cqw);
 }

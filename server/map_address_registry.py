@@ -436,7 +436,7 @@ def save_map_entrance(payload, path, *, facade=None, boundary=None, survey_proof
     if not matching_survey:
         return {"status": "outside_survey"}
     if len(matching_survey) != 1:
-        raise ClaimConflict("调查资料有多个相同街名，需要先核对。")
+        raise ClaimConflict("The survey includes multiple streets with the same name. Review the street first.")
     surveyed_street, = matching_survey
     entrance = evidence_pin(surveyed_street["name"], payload["entrance"])
     if boundary is not None and not boundary.covers(point(entrance)):
@@ -444,7 +444,7 @@ def save_map_entrance(payload, path, *, facade=None, boundary=None, survey_proof
     footprint = payload.get("footprint")
     viewpoint = payload.get("viewpoint")
     if survey_proof is not None and viewpoint is None:
-        raise ValueError("调查证据缺少拍摄视角。")
+        raise ValueError("The survey evidence is missing a camera angle.")
     if viewpoint is not None:
         # Look up the panorama by the reviewed camera position when reopening a record.
         pose = camera_pose(viewpoint)
@@ -470,10 +470,10 @@ def save_map_entrance(payload, path, *, facade=None, boundary=None, survey_proof
         pilot = read_pilot(db)
         streets = list(pilot[1]) if pilot else list(surveyed_streets)
         if pilot and not matches_pilot_coverage(pilot[0], coverage):
-            raise ClaimConflict("当前地址库属于另一个试点，无法保存这个门口。")
+            raise ClaimConflict("This address registry is for another pilot area. This entrance cannot be saved here.")
         matching_streets = [item for item in streets if tokens(surveyed_street["name"]) in item["names"]]
         if len(matching_streets) > 1:
-            raise ClaimConflict("正式地址库有多个相同街名，需要先核对。")
+            raise ClaimConflict("Multiple streets in the registry have the same name. Review the street first.")
         registered_street = matching_streets[0]["name"] if matching_streets else surveyed_street["name"]
         if not matching_streets:
             streets.append(surveyed_street)
@@ -500,13 +500,13 @@ def save_map_entrance(payload, path, *, facade=None, boundary=None, survey_proof
                                              for candidate in owners.get(tokens(alias), ()))
             if street_tokens in matches:
                 if len(matches) != 1:
-                    raise ClaimConflict("已登记门牌的街名有歧义，需要先核对。")
+                    raise ClaimConflict("The street for this registered number is ambiguous. Review it first.")
                 ids.add(address_id)
         if len(ids) > 1:
-            raise ClaimConflict("这个地址已有冲突记录，需要先核对。")
+            raise ClaimConflict("The address has a conflicting record. Review it first.")
         address_id = ids.pop() if ids else uuid4().hex
         if reviewed_id is not None and reviewed_id != address_id:
-            raise ClaimConflict("门牌与已保存的地址不一致，请重新选择。")
+            raise ClaimConflict("The number differs from the saved address. Select the correct address.")
         row = db.execute("SELECT verification FROM addresses WHERE id=?", (address_id,)).fetchone()
         old = json.loads(row[0]) if row and row[0] else None
         displaced = old if old and replace_stale_estimate(old, number) else None
@@ -516,7 +516,7 @@ def save_map_entrance(payload, path, *, facade=None, boundary=None, survey_proof
             if boundary is not None and not boundary.covers(point(old["entrance"])):
                 return {"status": "outside_boundary"}
             if not facade_fits_entrance(db, address_id, old["entrance"], payload["entrance"]):
-                raise ClaimConflict("门牌照片的位置与已经核对的门口不同。")
+                raise ClaimConflict("The photo location differs from the verified entrance.")
             if not old.get("facade") or facade.get("appearance") and not old["facade"].get("appearance"):
                 db.execute("UPDATE addresses SET verification=? WHERE id=?", (json.dumps({**old, "facade": facade}), address_id))
             return {"status": "saved", "addressId": address_id, "entrance": old["entrance"], "postcode": coverage["postcode"]}
@@ -528,9 +528,9 @@ def save_map_entrance(payload, path, *, facade=None, boundary=None, survey_proof
         if survey_proof and old:
             current_estimate = estimated_photo_proof(old)
             if current_estimate and not entrance_location_current(path, old, number):
-                raise ClaimConflict("先前照片的户位需要独立证据重新定位。")
+                raise ClaimConflict("Independent evidence is needed to locate the home in the earlier photo.")
             if gap > 2:
-                raise ClaimConflict("实读位置与已存门口相差超过两米。")
+                raise ClaimConflict("The location in the new evidence is more than two meters from the saved entrance.")
             # A retried commit can recognize its own write without moving a previously checked pin.
             created_by_job = old.get("surveyProof", {}).get("jobId") == survey_proof["jobId"]
             replace_photo_review = (old.get("surveyProof", {}).get("method") == "operator_photo_feedback"
@@ -560,11 +560,11 @@ def save_map_entrance(payload, path, *, facade=None, boundary=None, survey_proof
             return {"status": "saved", "addressId": address_id, "entrance": old["entrance"],
                     "surveyNew": created_by_job, "viewpoint": old.get("viewpoint"), "photoAttached": attached_photo}
         if reviewed_id is None and gap > PICK_TOLERANCE_METERS:
-            raise ClaimConflict("这个门牌已有不同的核对位置，请先确认正式记录。")
+            raise ClaimConflict("A different location is already verified for this number. Review the registry first.")
         superseded = []
         if another_door_at(db, address_id, position, replace_estimate=replace_stale_estimate if survey_proof else None,
                            superseded=superseded):
-            raise ClaimConflict("这个门口已登记给另一户，请核对门牌和位置。")
+            raise ClaimConflict("This entrance is registered to another home. Check the number and location.")
         if footprint is not None:
             try:
                 checked_footprint(footprint, position)

@@ -62,5 +62,5 @@ class ReverseWorkflowTest(unittest.TestCase):
                 check = house["predictionVerification"]
                 self.assertEqual(check["expected"], house["result"]["prediction"]["plate"])
                 report = (db.evidence / run / "houses" / f"{house['id']}.html").read_text()
-                self.assertIn("仍待核实", report)
-                self.assertIn("入口或牌面被遮挡", report)
+                self.assertIn("Unverified", report)
+                self.assertIn("Entrance or number obstructed", report)

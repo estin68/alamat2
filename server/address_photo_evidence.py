@@ -214,7 +214,7 @@ def uploaded_plate_views(path, postcode, locality, street, number=None):
 
 def read_and_store_plate(path, photo, key, scope, *, permission="owned"):
     if permission not in ("owned", "licensed"):
-        raise ValueError("请使用自己拍摄或已获准分析和展示的原图。")
+        raise ValueError("Use an original photo you took or have permission to analyze and display.")
     identity = photo_key(scope["postcode"], scope["locality"], scope["street"], scope["houseNumber"])
     pixels = hashlib.sha256(str(photo.size).encode() + photo.tobytes()).hexdigest()
     gate_at_start = (None, None)
@@ -246,7 +246,7 @@ def read_and_store_plate(path, photo, key, scope, *, permission="owned"):
     plate = {
         "literal": literal,
         "photoId": pixels, "permission": permission, "receivedAt": datetime.now(UTC).isoformat(timespec="seconds"),
-        "source": "上传门面照 · 两轮读号一致",
+        "source": "Uploaded facade photo · Both readings agree",
         "photos": [{
             "image": jpeg_data(photo, 1450), "detail": jpeg_data(mark["crop"], 720),
             "box": [x0 / photo.width, y0 / photo.height, (x1 - x0) / photo.width, (y1 - y0) / photo.height],
@@ -279,17 +279,17 @@ def read_and_store_plate(path, photo, key, scope, *, permission="owned"):
 
 def camera_pose(value):
     if not isinstance(value, dict) or set(value) != {"pano", "point", "heading", "pitch", "zoom"}:
-        raise ValueError("请先打开能看清门牌的街景。")
+        raise ValueError("Open a Street View angle with a readable house number.")
     pano = value["pano"]
     point = value["point"]
     if not isinstance(pano, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", pano):
-        raise ValueError("街景拍摄点无效。")
+        raise ValueError("Invalid Street View viewpoint.")
     if not isinstance(point, dict) or set(point) != {"lng", "lat"}:
-        raise ValueError("街景拍摄位置无效。")
+        raise ValueError("Invalid Street View location.")
     fields = ((point["lng"], -180, 180), (point["lat"], -90, 90), (value["heading"], 0, 360),
               (value["pitch"], -90, 90), (value["zoom"], 0, 5))
     if any(type(item) not in (int, float) or not isfinite(item) or not low <= item <= high for item, low, high in fields):
-        raise ValueError("街景视角无效。")
+        raise ValueError("Invalid Street View camera angle.")
     return value
 
 

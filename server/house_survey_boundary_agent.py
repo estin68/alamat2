@@ -77,7 +77,7 @@ def inspect_segment(provider, row, views, overhead, *, focus=(), roof_review=Fal
     from openai import APIError, AsyncOpenAI
 
     if not views or overhead is None:
-        return {"complete": False, "homes": [], "reason": "缺少该街侧的街景或卫星图"}
+        return {"complete": False, "homes": [], "reason": "Street View or satellite imagery is missing for this side of the street"}
     row.register(views)
 
     def as_input(image, limit):
@@ -297,8 +297,8 @@ def inspect_segment(provider, row, views, overhead, *, focus=(), roof_review=Fal
                     "coordinates. Snap neighboring traces to the SAME party wall, keep bends. Gateposts can lie well "
                     "inside the property. Empty line for unseen boundaries; rearVisible only if the actual rear is visible. "
                     "Include homes reaching the strip ends when identifiable. gateCue and dividerCue describe physical "
-                    "evidence in Chinese. complete only when every entrance on the strip has been accounted for. "
-                    "Even when coverage is incomplete, return ALL identifiable homes, plus a short reason in Chinese."
+                    "evidence in English. complete only when every entrance on the strip has been accounted for. "
+                    "Even when coverage is incomplete, return ALL identifiable homes, plus a short reason in English."
                 ),
             )
             result = await Runner.run(
@@ -318,7 +318,7 @@ def inspect_segment(provider, row, views, overhead, *, focus=(), roof_review=Fal
         return {
             "complete": False,
             "homes": [],
-            "reason": "该街段已达到补拍上限，入口仍待核对",
+            "reason": "The segment reached its photo limit with some entrances still to check",
         }
     except SurveyError:
         raise
@@ -326,5 +326,5 @@ def inspect_segment(provider, row, views, overhead, *, focus=(), roof_review=Fal
         if error_in_tool:
             raise error_in_tool
         raise SurveyError(
-            "vision_unavailable", "Sol 暂时无法完成临街入口清点，进度已保留。", 503
+            "vision_unavailable", "Sol could not finish counting street entrances. Progress was saved.", 503
         ) from None

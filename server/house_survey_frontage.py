@@ -248,7 +248,7 @@ def inspect_row(provider, row, overhead, views):
         "separately. Two leaves of one gate, a side door, a public alley, a bin and side-street entries do not. "
         "Exclude homes beyond the selected ends. Use stable posts, door, walls, roof, and colors across photos "
         "to de-duplicate; do not transcribe or infer numbers or infer homes from regular spacing. "
-        "For each confirmed home give a Chinese gateCue and its best views (at least one). In each view, specify "
+        "For each confirmed home give an English gateCue and its best views (at least one). In each view, specify "
         "the ground-level leftPost and rightPost of the gate opening scaled 0..1000 x,y from the top left of THAT "
         "SQUARE STREET PHOTO. Prefer the clearest near-frontal view; include another where both piers are visible. "
         "For its RIGHT divider give the x position crossing the FRONT and REAR edges of the FIRST satellite strip, "

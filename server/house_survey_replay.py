@@ -15,11 +15,11 @@ from house_survey_report import google_view
 from house_survey_store import parsed
 
 
-VIEW_LABELS = {"wide": "广角机位", "wide_retry": "补拍机位", "detail": "特写机位",
-               "door": "门口机位", "gate": "大门机位"}
+VIEW_LABELS = {"wide": "Wide view", "wide_retry": "Follow-up view", "detail": "Close-up view",
+               "door": "Front door view", "gate": "Gate view"}
 OUTCOMES = {"unreadable": "unreadable", "entrance_unseen": "entrance_unseen", "unassigned": "unassigned"}
-NOTES = {"no_coverage": "旧调查未找到可用街景。", "streetview_missing": "旧记录标记街景不可用。",
-         "service_failed": "旧调查未取得识别结果。"}
+NOTES = {"no_coverage": "The archived survey found no usable Street View coverage.", "streetview_missing": "The archived record marks Street View as unavailable.",
+         "service_failed": "The archived survey produced no reading."}
 
 
 def saved_views(db, namespace, records):
@@ -90,7 +90,7 @@ def replay_house(home, record, cameras, review=None, candidate=None, recheck=Non
     if literal := archived_confirmed_plate(record):
         result.update(state="confirmed", literal=literal)
     elif record.get("status") == "conflict":
-        result.update(state="unassigned", note="旧记录中的门牌证据有冲突。")
+        result.update(state="unassigned", note="The archived number readings conflict.")
     else:
         visibility = record.get("visibility")
         result["state"] = OUTCOMES.get(visibility, "no_record")
@@ -104,7 +104,7 @@ def replay_house(home, record, cameras, review=None, candidate=None, recheck=Non
     seen = set()
     if candidate and (url := view_url(candidate["pose"])):
         result["additionalCandidate"] = {"literal": candidate["literal"]}
-        result["views"].append({"label": "候选门牌机位", "url": url, "date": candidate["pose"].get("date")})
+        result["views"].append({"label": "Possible number view", "url": url, "date": candidate["pose"].get("date")})
         seen.add(url)
     for item in [*retained_photos, *attempts]:
         pose = cameras.get((item.get("jobId"), item.get("photoId")))
@@ -113,15 +113,15 @@ def replay_house(home, record, cameras, review=None, candidate=None, recheck=Non
             continue
         seen.add(url)
         role = item.get("role") or item.get("viewRole")
-        result["views"].append({"label": VIEW_LABELS.get(role, "街景机位"), "url": url, "date": pose.get("date")})
+        result["views"].append({"label": VIEW_LABELS.get(role, "Street View"), "url": url, "date": pose.get("date")})
     return result
 
 
 def replay_area(body):
     if not demo_enabled():
-        raise SurveyError("demo_unavailable", "此入口用于演示模式的旧街景记录。", 409)
+        raise SurveyError("demo_unavailable", "This route serves archived Street View records in demo mode.", 409)
     if body.get("source", "google") != "google":
-        raise SurveyError("unknown_source", "调查只使用 Google Maps 和 Google Street View。", 400)
+        raise SurveyError("unknown_source", "Surveys use Google Maps and Google Street View.", 400)
     return selected_area(body)
 
 
@@ -156,20 +156,20 @@ def outline_replay(body, namespace, get_store):
 def replay_house_id(body):
     house = body.get("houseId")
     if body.get("dividers") or not isinstance(house, str) or not house.startswith("saved-"):
-        raise SurveyError("invalid_replay_house", "请选择选区内有存档的户位。", 422)
+        raise SurveyError("invalid_replay_house", "Choose a home with an archived record in this area.", 422)
     return house
 
 
 def input_literal(raw):
     literal = plate_literal(raw)
     if raw is not None and (not isinstance(raw, str) or (raw.strip() and not literal)):
-        raise SurveyError("invalid_review", "请填写有效的门牌号。", 422)
+        raise SurveyError("invalid_review", "Enter a valid house number.", 422)
     return literal
 
 
 def input_note(note):
     if not isinstance(note, str) or len(note) > 500:
-        raise SurveyError("invalid_review", "复核备注最多 500 字。", 400)
+        raise SurveyError("invalid_review", "Review notes can contain up to 500 characters.", 400)
     return note.strip()
 
 
@@ -178,16 +178,16 @@ def save_outline_review(body, namespace, get_store):
     house = replay_house_id(body)
     status = body.get("status")
     if status not in ("confirmed", "issue"):
-        raise SurveyError("invalid_review", "请选择有效的复核结论。", 400)
+        raise SurveyError("invalid_review", "Select a valid review result.", 400)
     note = input_note(body.get("note", ""))
     if status == "issue" and not note:
-        raise SurveyError("invalid_review", "请说明发现了什么问题。", 422)
+        raise SurveyError("invalid_review", "Describe the issue you found.", 422)
     literal = input_literal(body.get("literal"))
     with survey_evidence_db() as db:
         _, matched = replay_houses(db, area, start, namespace)
     record = matched.get(house)
     if record is None:
-        raise SurveyError("unknown_house", "找不到选区内这户的存档。", 404)
+        raise SurveyError("unknown_house", "No archived record was found for this home in the survey area.", 404)
     review = get_store().save_replay_review(namespace, record["slotId"], {"status": status, "literal": literal, "note": note})
     return {"review": review, "confirmedPlate": archived_confirmed_plate(record, review)}
 
@@ -216,7 +216,7 @@ def submit_outline_recheck(body, namespace, get_store):
         _, matched = replay_houses(db, area, start, namespace, records)
         record = matched.get(house)
         if record is None:
-            raise SurveyError("unknown_house", "找不到选区内这户的存档。", 404)
+            raise SurveyError("unknown_house", "No archived record was found for this home in the survey area.", 404)
         pose = None if uploaded else recheck_pose(db, namespace, house, record)
 
     store = get_store()

@@ -43,11 +43,11 @@ def door_station(road, edge, low, high):
 
 def position(value):
     if not isinstance(value, dict) or set(value) != {"lng", "lat"}:
-        raise ValueError("需要经纬度坐标。")
+        raise ValueError("Latitude and longitude are required.")
     for axis, limit in (("lng", 180), ("lat", 90)):
         n = value[axis]
         if type(n) not in (float, int) or not isfinite(n) or not -limit <= n <= limit:
-            raise ValueError("经纬度坐标不在有效范围内。")
+            raise ValueError("Latitude or longitude is outside the valid range.")
     return Point(value["lng"], value["lat"])
 
 
@@ -66,21 +66,21 @@ def selection(value):
         if not area.is_valid or area.is_empty:
             raise ValueError
     except (KeyError, TypeError, ValueError):
-        raise ValueError("请画一个不自相交的区域。") from None
+        raise ValueError("Draw an area whose boundary does not cross itself.") from None
     west, south, east, north = area.bounds
     if not (99 <= west < east <= 120 and .75 <= south < north <= 8):
-        raise ValueError("请选择马来西亚的调查区域。")
+        raise ValueError("Select a survey area in Malaysia.")
     if max(east - west, north - south) > .014:
-        raise ValueError("请缩小范围后分批调查。")
+        raise ValueError("Draw a smaller area and survey it in batches.")
     return area
 
 
 def line(value):
     if not isinstance(value, (list, tuple)) or not 2 <= len(value) <= 80:
-        raise ValueError("需要至少两点的线段。")
+        raise ValueError("A line segment needs at least two points.")
     path = LineString([position({"lng": x, "lat": y}) for x, y in value])
     if path.is_empty or not path.is_simple or not path.length:
-        raise ValueError("线段无效。")
+        raise ValueError("Invalid line segment.")
     return path
 
 
@@ -118,17 +118,17 @@ class SurveyGeometry:
     def target(self, item):
         footprint = self.polygon(item)
         if (footprint.geom_type != "Polygon" or not footprint.is_valid or not MIN_HOUSE_AREA <= footprint.area <= 20_000):
-            raise ValueError("户框无法定位。")
+            raise ValueError("The home outline could not be located.")
         road = self.local(line(item["road"]))
         front = self.local(line(item["frontage"]))
         door = self.local(line(item["facade"])) if item.get("facade") else None
         if not 1.8 <= front.length <= 45 or not footprint.buffer(1.5).covers(front):
-            raise ValueError("临街边需要在本户范围内。")
+            raise ValueError("The frontage edge must lie within this home.")
         front_point = front.interpolate(.5, normalized=True)
         station = road.project(front_point)
         roadside = road.interpolate(station)
         if not 1 <= roadside.distance(front_point) <= MAX_CAMERA_DISTANCE:
-            raise ValueError("需要与本户相邻的临街道路。")
+            raise ValueError("A street adjacent to this home is required.")
         if door is not None and (not footprint.buffer(1).covers(door) or door.length < 1):
             door = None
         return (self.street_space(item,footprint), self.street_space(item,road), self.street_space(item,front),
@@ -380,7 +380,7 @@ class SurveyGeometry:
         camera = self.local_point(stop["point"])
         edge = front if role == "gate" else door
         if edge is None:
-            raise ValueError("这个户位缺少可靠的屋门方向。")
+            raise ValueError("The direction of this home's front door is uncertain.")
         aim = edge.interpolate(.5, normalized=True)
         heading = azimuth(camera, aim)
         spread = max(angular_gap(heading, azimuth(camera, Point(p))) for p in edge.coords)
@@ -418,7 +418,7 @@ class SurveyGeometry:
         if mode == "split" and len(sources) == 1:
             pieces = list(get_parts(split(sources[0], self.local(line(vertices)))))
             if len(pieces) != 2:
-                raise ValueError("请用一条分界线穿过所选户框的两侧。")
+                raise ValueError("Draw a divider that crosses both sides of the selected outline.")
         elif mode == "merge" and len(sources) == 2:
             merged = unary_union(sources)
             if merged.geom_type != "Polygon":
@@ -428,22 +428,22 @@ class SurveyGeometry:
         elif mode == "replace" and len(sources) == 1:
             pieces = [self.local(selection(vertices))]
         else:
-            raise ValueError("请选择要修正的户框。")
+            raise ValueError("Select the outline to correct.")
 
         source = next((item for item in items if item.get("road")), None)
         if source is None:
-            raise ValueError("这段没有可用的临街道路，需重新圈选有覆盖的范围。")
+            raise ValueError("No frontage road is available here. Select an area with coverage.")
         road = self.local(line(source["road"]))
         revisions = []
         for piece in pieces:
             if piece.geom_type != "Polygon" or not piece.is_valid or piece.area < MIN_HOUSE_AREA:
-                raise ValueError("修正后每户需要一个连续、有效的范围。")
+                raise ValueError("Each updated home needs one valid, continuous outline.")
             boundary = piece.simplify(.10, preserve_topology=True).exterior
             edges = [LineString([a, b]) for a, b in zip(boundary.coords, list(boundary.coords)[1:])]
             front = min((edge for edge in edges if edge.length >= 1.8),
                         key=lambda edge: road.distance(edge.interpolate(.5, normalized=True)) + 2 / edge.length, default=None)
             if front is None:
-                raise ValueError("修正后的户框没有可用的临街边。")
+                raise ValueError("The updated outline has no usable frontage edge.")
             walls = [self.local(line(h["facade"])).intersection(piece) for h in items if h.get("facade")]
             wall = line_merge(unary_union(walls))
             facade = wall if wall.geom_type == "LineString" and wall.length >= 1 else None

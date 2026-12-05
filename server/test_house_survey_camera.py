@@ -81,7 +81,7 @@ class SurveyCameraTest(unittest.TestCase):
         self.assertEqual(self.geometry.stations(home), [])
         self.assertEqual(self.geometry.camera_search(home, [road], []), ([], [{**road, "reason": "missing_facade"}]))
         self.assertEqual(self.geometry.camera_search(home, [road], [], role="gate"), ([road], []))
-        with self.assertRaisesRegex(ValueError, "屋门"):
+        with self.assertRaisesRegex(ValueError, "front door"):
             self.geometry.shot(home, road, "door")
 
     def test_agents_sdk_tool_drives_the_actual_fov_and_aim(self):

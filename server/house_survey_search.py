@@ -118,7 +118,7 @@ class HouseInspection:
     def raw(self, shot):
         raw = self.store.photo(self.run, shot.row["filename"], digest=shot.row["digest"])
         if raw is None:
-            raise SurveyError("missing_evidence", "原始街景照片缺失或已变更。", 409)
+            raise SurveyError("missing_evidence", "The original Street View photo is missing or has changed.", 409)
         return raw
 
     def checkpoint(self):

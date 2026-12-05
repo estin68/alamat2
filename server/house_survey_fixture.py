@@ -13,7 +13,7 @@ from street_view_geometry import SIZE, ray_pixel
 
 ORIGIN = (101.923, 2.749)
 EAST_SCALE = 111_320 * cos(radians(ORIGIN[1]))
-SOURCE = "Alamat 模拟街区"
+SOURCE = "Alamat simulated neighborhood"
 
 
 def point(x, y):

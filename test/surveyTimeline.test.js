@@ -8,32 +8,32 @@ const partition = {
 };
 
 test('satellite, street census and ready timelines reflect saved checkpoints', () => {
-  assert.equal(surveyTimeline(partition).progress.text, '已查看 1 / 3 张卫星图');
+  assert.equal(surveyTimeline(partition).progress.text, 'Reviewed 1 / 3 satellite images');
   const census = {
     ...partition, progress: { ...partition.progress, tiles: 3 },
     partition: { total: 3, segments: { done: 4, total: 9 } },
   };
-  assert.equal(surveyTimeline(census).current, '正在沿街数大门');
-  assert.equal(surveyTimeline(census).progress.text, '已核对 4 / 9 个街段');
+  assert.equal(surveyTimeline(census).current, 'Counting gates along the street');
+  assert.equal(surveyTimeline(census).progress.text, 'Checked 4 / 9 street segments');
   const ready = { ...census, phase: 'capture', state: 'outlined', progress: { ...census.progress, total: 9 } };
-  assert.equal(surveyTimeline(ready).detail, '户框已就绪，等待开始拍照。');
+  assert.equal(surveyTimeline(ready).detail, 'Review the outlines, then start taking photos.');
 });
 
 test('camera actions describe the current subject and stop on pause or disconnect', () => {
   const run = { ...partition, phase: 'read', readRound: 2, houses: [
     { id: 'a', order: 1, shots: [{ reading: { reason: 'occluded' }, outlineVersion: 1 }] },
   ], cameraActivity: { houseId: 'a', action: 'move' } };
-  assert.equal(surveyTimeline(run).current, '正在给第 1 户换个角度拍');
-  assert.match(surveyTimeline(run).detail, /被挡住/);
+  assert.equal(surveyTimeline(run).current, 'Trying another angle for home 1');
+  assert.match(surveyTimeline(run).detail, /obstructed/);
   for (const [snapshot, disconnected, title] of [
-    [{ ...run, state: 'paused' }, false, '调查已暂停'],
-    [{ ...run, problem: { retryAt: 20 } }, false, '正在等待重试'],
-    [run, true, '正在重新连接'],
-    [{ ...run, cameraActivity: { houseId: 'old', action: 'magnify' } }, false, '正在读门牌并补拍'],
+    [{ ...run, state: 'paused' }, false, 'Survey paused'],
+    [{ ...run, problem: { retryAt: 20 } }, false, 'Waiting to retry'],
+    [run, true, 'Reconnecting'],
+    [{ ...run, cameraActivity: { houseId: 'old', action: 'magnify' } }, false, 'Reading numbers and taking closer photos'],
   ]) assert.equal(surveyTimeline(snapshot, disconnected).current, title);
   const photo = { ...run, phase: 'capture', cameraActivity: { houseId: 'a', action: 'native_photo' },
     houses: [{ id: 'a', order: 1, shots: [{ state: 'planned', role: 'exterior', pose: { viewAngle: 'frontal' } }] }] };
-  assert.equal(surveyTimeline(photo).current, '正在给第 1 户拍正面照');
+  assert.equal(surveyTimeline(photo).current, 'Capturing a front view of home 1');
 });
 
 test('timeline evidence uses its own saved shot, never an unlinked crop or a neighbor', () => {
@@ -44,13 +44,13 @@ test('timeline evidence uses its own saved shot, never an unlinked crop or a nei
   original.reading = { zoom: { photoUrl: '/crop.png', sourceDigest: 'other' } };
   assert.equal(latestSurveyPhoto([house]).url, '/68.jpg');
   original.reading.zoom.sourceDigest = 'original';
-  assert.deepEqual(latestSurveyPhoto([house]), { order: 1, url: '/crop.png', caption: '门牌特写' });
+  assert.deepEqual(latestSurveyPhoto([house]), { order: 1, url: '/crop.png', caption: 'Number close-up' });
 });
 
 test('outline result counts roofs paired to gates separately from entrance-only and roof-only evidence', () => {
   const run = { ...partition, state: 'outlined', phase: 'capture', progress: { total: 14 },
     roofSummary: { paired: 10, gateOnly: 4, roofOnly: 5 } };
   const timeline = surveyTimeline(run);
-  assert.match(timeline.current, /10 个屋顶已对上大门/);
-  assert.match(timeline.detail, /候选屋顶 5 个，仅定位大门 4 个/);
+  assert.match(timeline.current, /Matched 10 roof outlines to gates/);
+  assert.match(timeline.detail, /5 possible roofs. For 4 homes, only the gate is located/);
 });

@@ -3,8 +3,8 @@ import { randomBytes } from 'node:crypto';
 const street = 'Jalan Murni 3';
 const area = 'Taman Seri Murni · 43000';
 const sites = [
-  { id: 'west', gate: '红棕色铁门', approach: '沿街找深绿铁门旁的红棕色铁门，在门外交收。' },
-  { id: 'east', gate: '深绿色铁门', approach: '沿街找红棕色铁门旁的深绿色铁门，在门外交收。' },
+  { id: 'west', gate: 'Red-brown metal gate', approach: 'Look for the red-brown metal gate beside the dark green gate. Meet outside the red-brown gate.' },
+  { id: 'east', gate: 'Dark green metal gate', approach: 'Look for the dark green metal gate beside the red-brown gate. Meet outside the dark green gate.' },
 ];
 const retention = 30 * 60 * 1000;
 
@@ -83,8 +83,8 @@ export function createPitchAddressEvidence({ now = Date.now } = {}) {
       return {
         address: `${address.number}, ${address.street}, ${address.area}`,
         handoff: mode === 'door'
-          ? `${street}。${site.approach}`
-          : `${street} 路口，住户到路口交收。`,
+          ? `${street}. ${site.approach}`
+          : `Meet the resident at the junction on ${street}.`,
       };
     },
   };

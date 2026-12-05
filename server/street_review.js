@@ -3,8 +3,8 @@ const progress = document.querySelector('#progress');
 const template = document.querySelector('#photo-card');
 const batchUrl = window.location.pathname.replace(/\.html$/, '');
 const actionLabels = {
-  correct: '已确认', missed: '已纠正', unreadable: '已标为本图看不到门牌', other: '已记录问题', pending: '待复查',
-  literal_only: '已确认门牌原文 · 街道后缀待核对',
+  correct: 'Verified', missed: 'Corrected', unreadable: 'Marked as not visible in this photo', other: 'Issue recorded', pending: 'Needs review',
+  literal_only: 'Number verified as written · Street suffix needs review',
 };
 
 function stored(action) {
@@ -12,7 +12,7 @@ function stored(action) {
 }
 
 function updateProgress(photos) {
-  progress.textContent = `已复查 ${photos.filter(photo => stored(photo.action)).length} / ${photos.length} 张`;
+  progress.textContent = `Reviewed ${photos.filter(photo => stored(photo.action)).length} / ${photos.length} photos`;
 }
 
 function createCard(photo, data) {
@@ -31,29 +31,29 @@ function createCard(photo, data) {
   const save = card.querySelector('button[type="submit"]');
   const hasDetail = photo.hasDetail || Boolean(photo.contextBox);
 
-  card.querySelector('.frame').textContent = `照片 ${label}`;
-  card.querySelector('.angle').textContent = `${photo.fov}° 视野 · 朝向 ${photo.heading}°`;
+  card.querySelector('.frame').textContent = `Photo ${label}`;
+  card.querySelector('.angle').textContent = `${photo.fov}° field of view · Heading ${photo.heading}°`;
   const map = card.querySelector('.position a');
   map.textContent = position;
-  map.title = '用相机坐标打开 Google 地图';
+  map.title = 'Open the camera location in Google Maps';
   map.href = `https://www.google.com/maps?q=${position}`;
   const copy = card.querySelector('.copy');
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(position);
-      copy.textContent = '已复制';
+      copy.textContent = 'Copied';
     } catch {
       window.getSelection()?.selectAllChildren(map);
-      copy.textContent = '坐标已选中，按复制';
+      copy.textContent = 'Coordinates selected. Press Copy.';
     }
   });
 
   const unavailable = card.querySelector('.image-error');
   const outline = card.querySelector('.plate-outline');
   const imageLink = card.querySelector('.photo-link');
-  image.alt = `照片 ${label} 的街边门面`;
+  image.alt = `Street facade in photo ${label}`;
   imageLink.href = `${batchUrl}/photo/${photo.frame}`;
-  imageLink.setAttribute('aria-label', `打开照片 ${label} 原尺寸`);
+  imageLink.setAttribute('aria-label', `Open photo ${label} at full size`);
   image.addEventListener('error', () => {
     imageLink.hidden = true;
     outline.hidden = true;
@@ -80,7 +80,7 @@ function createCard(photo, data) {
   }
   const correct = form.querySelector('[value="correct"]');
   correct.disabled = !photo.observed;
-  if (correct.disabled) correct.closest('label').title = '系统没有报号。有号码时请选择漏读或读错。';
+  if (correct.disabled) correct.closest('label').title = 'If you can see a number in this photo, choose Correct the reading.';
 
   function showStatus(message, error = false) {
     status.textContent = message;
@@ -94,41 +94,41 @@ function createCard(photo, data) {
   }
 
   function renderSaved() {
-    let read = photo.rawObserved ? `原读 ${photo.rawObserved} · 格式推定 ${photo.observed}` : `系统读数 ${photo.observed || '—'}`;
-    if (hasDetail) read = `已读 ${photo.observed} · 所属门口待核对`;
+    let read = photo.rawObserved ? `Original reading ${photo.rawObserved} · Normalized format ${photo.observed}` : `System reading ${photo.observed || '—'}`;
+    if (hasDetail) read = `Read ${photo.observed} · Entrance needs verification`;
     const correction = photo.literal && photo.literal !== (photo.rawObserved || photo.observed);
-    recognition.textContent = `${read}${correction ? ` · 人工门牌 ${photo.literal}` : ''}`;
+    recognition.textContent = `${read}${correction ? ` · Reviewed number ${photo.literal}` : ''}`;
     choices.value = photo.action === 'literal_only' ? 'correct' : stored(photo.action) ? photo.action : '';
     literal.value = photo.action === 'missed' ? photo.literal : '';
     note.value = photo.note || '';
     reset.hidden = !stored(photo.action);
     updateFields();
-    showStatus(hasDetail && photo.action === 'correct' ? '已确认门牌读数' : actionLabels[photo.action] ?? '待复查');
+    showStatus(hasDetail && photo.action === 'correct' ? 'Number reading verified' : actionLabels[photo.action] ?? 'Needs review');
   }
 
   async function submit(action) {
     const typed = literal.value.trim();
     const comment = note.value.trim();
-    if (action === 'missed' && !typed) { literal.focus(); showStatus('请输入你看到的门牌号。', true); return; }
-    if (action === 'other' && !comment) { note.focus(); showStatus('请输入遇到的问题。', true); return; }
+    if (action === 'missed' && !typed) { literal.focus(); showStatus('Enter the number you see.', true); return; }
+    if (action === 'other' && !comment) { note.focus(); showStatus('Describe the issue.', true); return; }
     save.disabled = reset.disabled = true;
-    showStatus('保存中…');
+    showStatus('Saving…');
     try {
       const response = await fetch('/api/addresses/street-photo-review', {
         method: 'POST', headers: {'Content-Type':'application/json'},
         body: JSON.stringify({batch:data.batch, frame:photo.frame, revision:photo.revision, action,
                               literal:action === 'missed' ? typed : null, note:action === 'pending' ? '' : comment}),
       });
-      if (!response.ok) throw new Error('保存失败，请重试。');
+      if (!response.ok) throw new Error('Could not save the review. Try again.');
       const result = await response.json();
-      if (result.status === 'stale') throw new Error('这张照片在另一页已更新，请刷新后再提交。');
-      if (result.status === 'invalid_number') throw new Error('门牌格式无法识别，请按照片原文输入。');
-      if (result.status !== 'saved') throw new Error('保存失败，请重试。');
+      if (result.status === 'stale') throw new Error('Another page updated this photo. Refresh before submitting.');
+      if (result.status === 'invalid_number') throw new Error('Enter the number exactly as shown in the photo.');
+      if (result.status !== 'saved') throw new Error('Could not save the review. Try again.');
       Object.assign(photo, result, {note: action === 'pending' ? '' : comment});
       renderSaved();
       updateProgress(data.photos);
     } catch (error) {
-      showStatus(error.message || '保存失败，请重试。', true);
+      showStatus(error.message || 'Could not save the review. Try again.', true);
     } finally {
       save.disabled = reset.disabled = false;
     }
@@ -137,7 +137,7 @@ function createCard(photo, data) {
   form.addEventListener('change', updateFields);
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (!choices.value) { showStatus('请先选择一个判断。', true); return; }
+    if (!choices.value) { showStatus('Select a review result first.', true); return; }
     void submit(choices.value);
   });
   reset.addEventListener('click', () => { void submit('pending'); });
@@ -147,9 +147,9 @@ function createCard(photo, data) {
 
 async function load() {
   const response = await fetch(`${batchUrl}/data`);
-  if (!response.ok) throw new Error('这批照片暂时无法打开。');
+  if (!response.ok) throw new Error('These photos could not be loaded.');
   const data = await response.json();
-  document.querySelector('#street').textContent = `${data.street} · 相机坐标可复制，也可直接点开地图`;
+  document.querySelector('#street').textContent = `${data.street} · Copy the camera coordinates or open the map`;
   gallery.replaceChildren(...data.photos.map(photo => createCard(photo, data)));
   updateProgress(data.photos);
   if (/^#frame-\d+$/.test(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();

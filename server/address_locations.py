@@ -352,7 +352,7 @@ def locate_houses(area, buildings, segments):
             footprints.append((identity, align(meters(outline))))
             outlines.append({"id": identity, "anchor": [anchor.x, anchor.y], "geometry": mapping(outline)})
         if len(footprints) > 300:
-            raise ValueError("选区里的建筑太多，请只框一排房屋。")
+            raise ValueError("The area contains too many buildings. Select one row of homes.")
 
     prepared, needs_count, occupied_span = prepare_houses(row, footprints)
     lines = []
@@ -439,7 +439,7 @@ def locate_houses(area, buildings, segments):
                 footprints.extend(frontage_footprints)
                 outlines.extend(frontage_outlines)
                 if len(footprints) > 300:
-                    raise ValueError("选区里的建筑太多，请只框一排房屋。")
+                    raise ValueError("The area contains too many buildings. Select one row of homes.")
                 prepared, needs_count, _ = prepare_houses(row, footprints)
 
     row_fit = estimate_full_row(row, footprints, prepared, road) if needs_count else None
@@ -494,7 +494,7 @@ def locate_houses(area, buildings, segments):
             continue
         seen_roofs.add(identity)
         if len(seen_roofs) > 300:
-            raise ValueError("选区里的建筑太多，请只框一排房屋。")
+            raise ValueError("The area contains too many buildings. Select one row of homes.")
         anchor = outline.representative_point()
         outlines.append({"id": identity, "anchor": [anchor.x, anchor.y], "geometry": mapping(outline),
                          "verificationOnly": True})

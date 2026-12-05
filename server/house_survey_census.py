@@ -539,7 +539,7 @@ def solve_segment(row, result, views):
         "overlapHouses": overlap_homes,
         "complete": bool(homes and result.get("complete")) and not failures,
         "reason": result.get("reason", "")
-        or ("部分入口或分界无法定位" if failures else ""),
+        or ("Some entrances or boundaries could not be located" if failures else ""),
         "unlocated": failures,
     }
 
@@ -791,7 +791,7 @@ def reviewed_plan(geo, start, prior, stages):
             {
                 **home,
                 "issue": "uncertain_outline",
-                "reason": "卫星候选尚无独立入口证据",
+                "reason": "The satellite candidate has no evidence of a separate entrance",
             },
             geo.polygon(home).difference(checked),
         )
@@ -811,7 +811,7 @@ def reviewed_plan(geo, start, prior, stages):
                     "issue": "uncertain_outline",
                     "road": list(geo.geographic(row.road).coords),
                     "reason": result.get("reason")
-                    or "这段住宅仍缺少可核实的入口或分界",
+                    or "Some entrances or boundaries on this segment still need verification",
                 },
                 remaining,
             )

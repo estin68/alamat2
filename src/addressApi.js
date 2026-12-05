@@ -1,7 +1,7 @@
 export const HOUSE_NUMBER = /^[0-9]{1,8}[A-Z]?$/;
 export const PHOTO_SURFACES = {
-  plaque: '门牌', pillar: '门柱', door: '门', gate: '铁门', wall: '墙面',
-  mailbox: '信箱', bin: '垃圾桶', other: '其他物件',
+  plaque: 'Number plaque', pillar: 'Gatepost', door: 'Door', gate: 'Gate', wall: 'Wall',
+  mailbox: 'Mailbox', bin: 'Bin', other: 'Other object',
 };
 const PHOTO_ASSOCIATIONS = ['target', 'uncertain', 'neighbor'];
 const PHOTO_TYPES = ['image/jpeg', 'image/png'];
@@ -50,12 +50,12 @@ export async function requestAddress(path, payload, signal) {
     });
   } catch (error) {
     if (signal.aborted) throw error;
-    throw new Error('无法连接门牌服务。请启动 npm run addresses:server。');
+    throw new Error('Could not connect to the address service. Start it with npm run addresses:server.');
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result || typeof result !== 'object' || Array.isArray(result) || !Object.keys(result).length) {
     const message = typeof result?.error === 'string' ? result.error : result?.error?.message;
-    const failure = new Error(message ?? '无法读取门牌服务的数据。请启动 npm run addresses:server。');
+    const failure = new Error(message ?? 'Could not load the address service data. Start the service with npm run addresses:server.');
     failure.status = response.status;
     throw failure;
   }
@@ -88,8 +88,8 @@ export async function dispatchSurveyGoogle(signal, send) {
 }
 
 export function validatePhoto(file) {
-  if (!PHOTO_TYPES.includes(file.type)) throw new Error('请选择 JPG 或 PNG 照片。');
-  if (file.size > 8_000_000) throw new Error('请选择小于 8 MB 的 JPG 或 PNG。');
+  if (!PHOTO_TYPES.includes(file.type)) throw new Error('Choose a JPG or PNG photo.');
+  if (file.size > 8_000_000) throw new Error('Choose a JPG or PNG photo smaller than 8 MB.');
 }
 
 async function encodePhoto(file, signal) {
@@ -97,7 +97,7 @@ async function encodePhoto(file, signal) {
   const image = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = () => reject(new Error('无法读取照片。'));
+    reader.onerror = () => reject(new Error('The photo could not be read.'));
     reader.readAsDataURL(file);
   });
   signal.throwIfAborted();
@@ -109,9 +109,9 @@ export async function fetchStreetImage(url, signal) {
     cache: 'no-store', credentials: 'omit', signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
   }));
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error('街景照片暂时无法读取。');
+  if (!response.ok) throw new Error('The Street View photo is unavailable.');
   const photo = await response.blob();
-  if (!PHOTO_TYPES.includes(photo.type) || photo.size > 2_000_000) throw new Error('街景返回了无效的照片。');
+  if (!PHOTO_TYPES.includes(photo.type) || photo.size > 2_000_000) throw new Error('Street View returned an invalid photo.');
   return encodePhoto(photo, signal);
 }
 
@@ -146,7 +146,7 @@ export async function readHousePhoto(file, signal) {
     || (clue.cropRejected !== undefined && typeof clue.cropRejected !== 'boolean')
     || !clue.image?.startsWith?.('data:image/jpeg;base64,')
   )) {
-    throw new Error('门牌服务返回了无效的读号结果。');
+    throw new Error('The address service returned an invalid number reading.');
   }
   return { number, candidates };
 }

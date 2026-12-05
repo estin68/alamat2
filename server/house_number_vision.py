@@ -224,7 +224,7 @@ def open_photo(encoded, *, max_pixels=25_000_000):
                 raise ValueError
             return ImageOps.exif_transpose(source).convert("RGB")
     except (ValueError, TypeError, OSError, binascii.Error, Image.DecompressionBombError):
-        raise ValueError("请上传有效的 JPG 或 PNG 照片。") from None
+        raise ValueError("Upload a valid JPG or PNG photo.") from None
 
 
 def resized_photo(photo, limit, minimum=0):
@@ -265,7 +265,7 @@ def ask_vision(key, model, name, schema, content, token_limit, *, timeout=28, de
     if deadline is not None:
         timeout = min(timeout, deadline - monotonic())
         if timeout <= 0:
-            raise VisionError("照片读号暂时未完成，可以重试。")
+            raise VisionError("The photo reading did not finish. Try again.")
     payload = {
         "model": model,
         "store": False,
@@ -286,12 +286,12 @@ def ask_vision(key, model, name, schema, content, token_limit, *, timeout=28, de
             result = json.load(response)
     except HTTPError as error:
         LOG.warning("OpenAI returned HTTP %s for %s", error.code, name)
-        raise VisionError("OpenAI 暂时无法读号。请检查 API Key 和用量，或手动输入。") from None
+        raise VisionError("OpenAI could not read the number. Check the API Key and usage, or enter the number manually.") from None
     except (OSError, URLError, ValueError):
-        raise VisionError("照片读号暂时未完成，可以重试。") from None
+        raise VisionError("The photo reading did not finish. Try again.") from None
     try:
         if result.get("status") != "completed":
-            raise VisionError("照片读号未完成，可以手动输入。")
+            raise VisionError("The photo reading did not finish. You can enter the number manually.")
         parts = [part for item in result.get("output", []) if item.get("type") == "message"
                  for part in item.get("content", [])]
         if any(part.get("type") == "refusal" for part in parts):
@@ -300,7 +300,7 @@ def ask_vision(key, model, name, schema, content, token_limit, *, timeout=28, de
         return json.loads(output, object_pairs_hook=distinct_fields)
     except (AttributeError, KeyError, TypeError, ValueError):
         LOG.warning("OpenAI returned an invalid response for %s", name)
-        raise VisionError("照片读号结果无效，可以重试。") from None
+        raise VisionError("The photo reader returned invalid data. Try again.") from None
 
 
 def normalize_box(box, scene_size):
@@ -346,9 +346,9 @@ def box_in_photo(box, view, photo_size):
 def scan_candidates(result, views, photo_size):
     if (not isinstance(result, dict) or set(result) != {"candidates", "singleFrontage"}
             or type(result["singleFrontage"]) is not bool):
-        raise VisionError("照片读号结果无效，可以重试。")
+        raise VisionError("The photo reader returned invalid data. Try again.")
     if not isinstance(result["candidates"], list) or len(result["candidates"]) > MAX_CANDIDATES:
-        raise VisionError("照片读号结果无效，可以重试。")
+        raise VisionError("The photo reader returned invalid data. Try again.")
     clues = []
     excluded_boxes = []
     seen = set()
@@ -640,7 +640,7 @@ def reread_crops(scene, clues, crops, key, model, *, timeout=28, deadline=None):
     )
     if (not isinstance(result, dict) or set(result) != {"readings", "singleFrontage"}
             or type(result["singleFrontage"]) is not bool or not isinstance(result["readings"], list)):
-        raise VisionError("局部读号未完成。")
+        raise VisionError("The close-up reading did not finish.")
     readings = {}
     try:
         for item in result["readings"]:
@@ -656,7 +656,7 @@ def reread_crops(scene, clues, crops, key, model, *, timeout=28, deadline=None):
             number = normalize_number(item["number"]) if mark is True and surface != "vehicle_plate" else None
             readings[index] = (number, mark is False, association, surface)
     except (KeyError, TypeError, ValueError):
-        raise VisionError("局部读号结果无效。") from None
+        raise VisionError("The close-up reader returned invalid data.") from None
     return readings, result["singleFrontage"]
 
 
@@ -879,7 +879,7 @@ def recognize_house_numbers(photo, key):
     if not key:
         local = find_local_number(photo) if region is None else None
         if local is None:
-            raise VisionKeyRequired("需要复核这张照片。请在 Python 后台配置 OPENAI_API_KEY，或手动核对门牌。")
+            raise VisionKeyRequired("This photo needs another check. Set OPENAI_API_KEY on the server or check the number manually.")
         number, bounds, crop = local
         clue = {"number": number, "alternate": None, "surface": "other", "association": "uncertain",
                 "role": "other_text", "source": "local_ocr", "readFromCrop": True, "cropRejected": False,

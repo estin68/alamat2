@@ -45,9 +45,9 @@ function readMeasurement(fields) {
 
 function formatDistance(meters) {
   if (meters >= 1000) {
-    return new Intl.NumberFormat('zh-Hans', { maximumFractionDigits: 1 }).format(meters / 1000) + ' 公里';
+    return new Intl.NumberFormat('en-MY', { maximumFractionDigits: 1 }).format(meters / 1000) + ' km';
   }
-  return new Intl.NumberFormat('zh-Hans', { maximumFractionDigits: meters < 10 ? 1 : 0 }).format(meters) + ' 米';
+  return new Intl.NumberFormat('en-MY', { maximumFractionDigits: meters < 10 ? 1 : 0 }).format(meters) + ' m';
 }
 
 function renderPositions() {
@@ -85,16 +85,16 @@ function render() {
 
   if (comparison) {
     const { fields, points } = comparison;
-    mapLabels.mode.textContent = '实测坐标对照 · 录入数据';
+    mapLabels.mode.textContent = 'Measured locations · Entered data';
     mapLabels.address.textContent = fields.address;
     mapLabels.address.title = fields.address;
     mapLabels.baselineSymbol.textContent = 'G';
-    mapLabels.googleLabel.textContent = 'Google Maps 终点';
+    mapLabels.googleLabel.textContent = 'Google Maps destination';
     mapLabels.google.textContent = formatDistance(distanceBetween(points.reference, points.google));
     mapLabels.alamat.textContent = formatDistance(distanceBetween(points.reference, points.alamat));
-    mapLabels.referenceLabel.textContent = '现场核定交收点';
-    mapLabels.reference.textContent = '参照';
-    note.textContent = '距离为到参照点的直线距离。' + (fields.source?.trim() ? ' 核定来源 ' + fields.source.trim() : '');
+    mapLabels.referenceLabel.textContent = 'Verified handoff point';
+    mapLabels.reference.textContent = 'Reference';
+    note.textContent = 'Distances are measured in a straight line from the verified handoff point.' + (fields.source?.trim() ? ' Verified by ' + fields.source.trim() : '');
     renderPositions();
     return;
   }
@@ -102,19 +102,19 @@ function render() {
   const candidate = sampleResult?.candidates.find(({ id }) => id === sampleResult.candidateId);
   samplePin.hidden = !candidate;
   samplePin.style.left = candidate?.id === 'west' ? '39%' : '61%';
-  mapLabels.mode.textContent = '路线示意';
+  mapLabels.mode.textContent = 'Illustrative route';
   mapLabels.address.textContent = '28, Jalan Murni 3';
   mapLabels.address.removeAttribute('title');
   mapLabels.baselineSymbol.textContent = 'B';
-  mapLabels.googleLabel.textContent = '导航终点示例';
-  mapLabels.google.textContent = '26 号前';
-  mapLabels.alamat.textContent = candidate ? candidate.number + ' 号候选' : '待运行';
-  mapLabels.referenceLabel.textContent = '示例交收点';
-  mapLabels.reference.textContent = '28 号门口';
-  run.firstChild.textContent = candidate ? '查看读号依据 ' : '运行 Alamat ';
+  mapLabels.googleLabel.textContent = 'Example navigation point';
+  mapLabels.google.textContent = 'Outside No. 26';
+  mapLabels.alamat.textContent = candidate ? candidate.number + ' candidate' : 'Ready to run';
+  mapLabels.referenceLabel.textContent = 'Example handoff point';
+  mapLabels.reference.textContent = 'Gate at No. 28';
+  run.firstChild.textContent = candidate ? 'View number evidence ' : 'Run Alamat ';
   note.textContent = candidate
-    ? '已现场读号。导航终点是示意数据，Google Maps 尚待实测。'
-    : 'Google Maps 尚待实测。示例用预设导航点演示差别。';
+    ? 'The numbers were read from sample photos. The example uses a preset navigation point pending a Google Maps measurement.'
+    : 'The example uses a preset navigation point pending a Google Maps measurement.';
 }
 
 function updateRouteLink() {
@@ -139,7 +139,7 @@ form.addEventListener('submit', (event) => {
   const fields = Object.fromEntries(new FormData(form));
   const measurement = readMeasurement(fields);
   if (!measurement) {
-    formError.textContent = '请补齐地址，并按「纬度, 经度」填写三组有效坐标。';
+    formError.textContent = 'Enter the address and all three coordinates as latitude, longitude.';
     return;
   }
   try {
@@ -166,20 +166,20 @@ run.addEventListener('click', async () => {
   const openingEvidence = Boolean(sampleResult?.evidenceId);
   const currentSlide = window.location.hash;
   run.disabled = true;
-  note.textContent = '正在用样例照片现场读号…';
+  note.textContent = 'Reading the numbers in the sample photos…';
   try {
     const result = await investigateAddress('28', 'full');
     sampleResult = result.evidenceId ? result : null;
     render();
     if (!result.evidenceId) {
-      if (!comparison) note.textContent = '照片证据不足，本次未生成 Alamat 建议点。';
+      if (!comparison) note.textContent = 'There was too little photo evidence to suggest a handoff point.';
       return;
     }
     if (openingEvidence && !comparison && window.location.hash === currentSlide) {
       window.dispatchEvent(new CustomEvent('alamat:opening-evidence', { detail: result }));
     }
   } catch {
-    if (!comparison) note.textContent = '读号服务暂时无法连接，可重新运行。';
+    if (!comparison) note.textContent = 'The number reader could not connect. Run the check again.';
   } finally {
     run.disabled = false;
   }

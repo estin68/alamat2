@@ -14,7 +14,7 @@ import { householdTimeline, rememberStoryStep, selectedStoryStep, surveyEntrance
 function EvidencePhoto({ src, posts, label, caption, isCrop, google, onOpen }) {
   const [failed, setFailed] = useState(false);
   if (!src) return null;
-  if (failed) return <p className="story-note">这张照片暂时无法加载。<button type="button" className="story-link" onClick={() => setFailed(false)}>重试</button></p>;
+  if (failed) return <p className="story-note">This photo could not load.<button type="button" className="story-link" onClick={() => setFailed(false)}>Retry</button></p>;
   const center = posts ? Math.min(69, Math.max(31, (posts[0][1] + posts[1][1]) / 20 - 14)) : 50;
   return <figure className="story-photo">
     <button className="story-photo-frame" type="button" aria-label={label} aria-haspopup="dialog"
@@ -23,8 +23,8 @@ function EvidencePhoto({ src, posts, label, caption, isCrop, google, onOpen }) {
         <img src={src} alt="" onError={() => setFailed(true)} />
         <GatePosts posts={posts} />
       </span>
-      <span className="story-magnify" aria-hidden="true"><MagnifyingGlassPlusIcon size={16} />放大</span>
-      {google && <span className="story-credit" aria-hidden="true">Google 街景</span>}
+      <span className="story-magnify" aria-hidden="true"><MagnifyingGlassPlusIcon size={16} />Enlarge</span>
+      {google && <span className="story-credit" aria-hidden="true">Google Street View</span>}
     </button>
     {caption && <figcaption>{caption}</figcaption>}
   </figure>;
@@ -65,7 +65,7 @@ export default function HouseholdTimeline({ house, run, labels, disconnected, ma
   const value = plateLabel(kind, plate);
   const street = house.street?.trim();
   const areaStreets = [...new Set(run.houses.map(item => item.street?.trim()).filter(Boolean))];
-  const place = street || (areaStreets.length === 1 ? '调查街段 · ' + areaStreets[0] : '选区调查');
+  const place = street || (areaStreets.length === 1 ? 'Surveyed street · ' + areaStreets[0] : 'Survey area');
   function toggle(step) {
     const next = expanded === step ? 'none' : step;
     setChoice(next);
@@ -74,23 +74,23 @@ export default function HouseholdTimeline({ house, run, labels, disconnected, ma
   return <>
     <header className="story-toolbar">
       <span className="story-brand" lang="ms">Alamat</span>
-      <button className="story-house-picker" type="button" aria-label={'切换住户，当前第 ' + house.order + ' 户'}
+      <button className="story-house-picker" type="button" aria-label={'Switch homes. Current home ' + house.order + ''}
         aria-expanded={switching} aria-controls={uid + '-houses'} onClick={() => { onReturnToStory(); setSwitching(!switching); }}>
-        第 {house.order} 户<CaretDownIcon size={13} aria-hidden="true" /></button>
-      <button type="button" className="story-back" onClick={onClear}><CaretLeftIcon weight="bold" size={15} aria-hidden="true" />返回地图</button>
+        Home {house.order} <CaretDownIcon size={13} aria-hidden="true" /></button>
+      <button type="button" className="story-back" onClick={onClear}><CaretLeftIcon weight="bold" size={15} aria-hidden="true" />Back to map</button>
     </header>
     <button type="button" className="story-resume" ref={resumeButton} onClick={onReturnToStory}>
-      <CaretLeftIcon size={15} aria-hidden="true" />返回第 {house.order} 户时间线
+      <CaretLeftIcon size={15} aria-hidden="true" />Back to home {house.order} timeline
     </button>
     <div className="investigation-switcher" id={uid + '-houses'} hidden={!switching}>
       {switching && <HouseSwitcher houses={run.houses} selected={house.id} onSelect={id => { setSwitching(false); onSelect(id); }} />}
     </div>
     <div className="story-intro">
-      <p className="story-eyebrow">调查时间线</p>
-      <h2 ref={heading} tabIndex={-1}>这一户是怎样查到的</h2>
-      <p className="story-subtitle">{place} · 共 {run.houses.length} 户</p>
+      <p className="story-eyebrow">Survey timeline</p>
+      <h2 ref={heading} tabIndex={-1}>How we surveyed this home</h2>
+      <p className="story-subtitle">{place} · {run.houses.length} </p>
     </div>
-    <ol className="house-story" aria-label={'第 ' + house.order + ' 户的调查时间线'}>
+    <ol className="house-story" aria-label={'Home ' + house.order + ' survey timeline'}>
       {['roof', 'gate', 'plate'].map(step => {
         const entry = story[step], open = expanded === step;
         const status = story.activeStep === step ? 'live' : entry.state;
@@ -109,20 +109,20 @@ export default function HouseholdTimeline({ house, run, labels, disconnected, ma
           <div id={uid + step} hidden={!open} className="story-step-body">
             {open && step === 'roof' && mapPoint && <button type="button" className="story-map-link" ref={mapButton}
               disabled={!mapReady} onClick={() => onMap(mapPoint, !roofPoint)}>
-              <MapPinIcon size={17} weight="duotone" aria-hidden="true" />{roofPoint ? '在地图上查看户框' : '在地图上查看入口'}</button>}
+              <MapPinIcon size={17} weight="duotone" aria-hidden="true" />{roofPoint ? 'View outline on map' : 'View entrance on map'}</button>}
             {open && step === 'gate' && gatePhoto && <EvidencePhoto key={gatePhoto} src={gatePhoto} posts={gatePosts}
-              label={'放大第 ' + house.order + ' 户的门面'} google={run.source === 'google'} onOpen={onPhoto}
-              caption={reviewedEntrance ? '人工校正入口时选用的原图。' : cue ? cue + '。' : (gatePosts ? '绿线连接这户大门的两根门柱。' : entry.text)} />}
+              label={'Enlarge home ' + house.order + ' facade photo'} google={run.source === 'google'} onOpen={onPhoto}
+              caption={reviewedEntrance ? 'Original photo used to correct the entrance location.' : cue || (gatePosts ? "The green line connects this home's two gateposts." : entry.text)} />}
             {open && step === 'plate' && <>
-              {kind === 'unresolved' && gatePhoto && <button type="button" className="story-link" onClick={() => toggle('gate')}>核对这户的门面</button>}
+              {kind === 'unresolved' && gatePhoto && <button type="button" className="story-link" onClick={() => toggle('gate')}>Check this home's facade</button>}
               {platePhoto && <EvidencePhoto key={platePhoto} src={platePhoto} isCrop
-                label={'放大第 ' + house.order + ' 户的门牌证据'} google={run.source === 'google'}
-                onOpen={onPhoto} caption={platePhoto === pair.crop ? '从本户门牌原图放大' : '这次读号对应的原图'} />}
-              {saved?.recordRun && saved.houseId && <a className="story-link" href={'/survey-evidence/' + saved.recordRun + '/houses/' + saved.houseId + '.html'} target="_blank" rel="noreferrer">查看已存记录的门牌证据 ↗</a>}
-              {estimate?.anchors?.length > 0 && <p className="story-basis">{estimate.anchors.map(anchor => '第 ' + anchor.order + ' 户为 ' + anchor.plate).join('、')}
-                {Number.isFinite(estimate.step) && '，沿街每户' + (estimate.step > 0 ? '加 ' : '减 ') + Math.abs(estimate.step)}。</p>}
+                label={'Enlarge home ' + house.order + ' number evidence'} google={run.source === 'google'}
+                onOpen={onPhoto} caption={platePhoto === pair.crop ? 'Enlarged from this home\'s original number photo' : 'Original photo used to read the number'} />}
+              {saved?.recordRun && saved.houseId && <a className="story-link" href={'/survey-evidence/' + saved.recordRun + '/houses/' + saved.houseId + '.html'} target="_blank" rel="noreferrer">View number evidence from the saved record ↗</a>}
+              {estimate?.anchors?.length > 0 && <p className="story-basis">{estimate.anchors.map(anchor => 'Home ' + anchor.order + ' is No. ' + anchor.plate).join(', ')}
+                {Number.isFinite(estimate.step) && '. Along the row, numbers ' + (estimate.step > 0 ? 'increase by ' : 'decrease by ') + Math.abs(estimate.step)}.</p>}
               {kind === 'confirmed' && !saved && house.result?.plate === plate && house.result.inscription && house.result.inscription !== plate &&
-                <p className="story-note">牌面原文 {house.result.inscription}</p>}
+                <p className="story-note">Number as written {house.result.inscription}</p>}
             </>}
           </div>
         </li>;

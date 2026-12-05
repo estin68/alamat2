@@ -324,7 +324,7 @@ class SurveyStore:
             db.execute("PRAGMA journal_mode=WAL")
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version > 6:
-                raise RuntimeError("调查数据库版本高于此服务。")
+                raise RuntimeError("The survey database needs a newer version of this service.")
             if version < 2 and not default_location and db.execute(
                     "SELECT 1 FROM sqlite_master WHERE name='survey_runs'").fetchone():
                 copy_database(self.path, self.path.with_suffix(".v1.sqlite3"))
@@ -407,7 +407,7 @@ class SurveyStore:
     def run_row(db, run):
         row = db.execute("SELECT * FROM survey_runs WHERE id=?", (run,)).fetchone()
         if row is None:
-            raise SurveyError("unknown_survey", "找不到这条调查。", 404)
+            raise SurveyError("unknown_survey", "Survey not found.", 404)
         return row
 
     @staticmethod
@@ -432,11 +432,11 @@ class SurveyStore:
         with self.write() as db:
             intent = db.execute("SELECT cancelled FROM survey_previews WHERE nonce=?", (nonce,)).fetchone()
             if intent and intent["cancelled"]:
-                raise SurveyError("preview_cancelled", "选区已取消，请重新画框。", 409)
+                raise SurveyError("preview_cancelled", "The area was canceled. Draw it again.", 409)
             existing = db.execute("SELECT id, spec FROM survey_runs WHERE nonce=?", (nonce,)).fetchone()
             if existing is not None:
                 if existing["spec"] != signature:
-                    raise SurveyError("request_conflict", "这次提交的范围已变化，请重新提交。", 409)
+                    raise SurveyError("request_conflict", "The submitted area has changed. Submit it again.", 409)
                 if intent and upgrade_roofs:
                     # Only a user reopening a still-untouched draft can upgrade its geometry.
                     db.execute("""UPDATE survey_runs SET state='queued',phase='partition',updated=?
@@ -459,7 +459,7 @@ class SurveyStore:
                                   WHERE id=? AND state='paused'""", (time(), existing["id"]))
                 return existing["id"]
             if parent and revision and revision.get("mode") == "rerun" and self.run_row(db, parent)["state"] != "completed":
-                raise SurveyError("survey_active", "等这一批结束后，再重新调查。", 409)
+                raise SurveyError("survey_active", "Wait for the current survey to finish before rerunning it.", 409)
             run = "hs-" + uuid4().hex
             now = time()
             if preview:
@@ -653,7 +653,7 @@ class SurveyStore:
         with self.write() as db:
             row = self.run_row(db, run)
             if row["state"] != "completed" or row["read_round"] != 3:
-                raise SurveyError("survey_active", "请在三轮调查完成后复查已保存的 gate 照片。", 409)
+                raise SurveyError("survey_active", "Finish all three rounds before rechecking the saved gate photos.", 409)
             db.execute("""UPDATE survey_runs SET state='queued',phase='read',read_round=2,adaptive_stage=2,
                           retries=0,retry_after=0,problem=NULL,updated=? WHERE id=?""", (time(), run))
 
@@ -663,7 +663,7 @@ class SurveyStore:
             if db.execute("SELECT 1 FROM survey_prediction_batches WHERE run=? AND id=?", (run, request_id)).fetchone():
                 return request_id
             if row["state"] != "completed" or row["read_round"] != 3:
-                raise SurveyError("survey_active", "请在上一轮调查完成后验证推测门牌。", 409)
+                raise SurveyError("survey_active", "Finish the previous survey round before checking estimated numbers.", 409)
             targets = []
             for home in self._prediction_houses(db, run):
                 result = parsed(home["result"]) or {}
@@ -674,7 +674,7 @@ class SurveyStore:
                         and review.get("action") not in ("correct", "corrected", "rejected")):
                     targets.append((home, prediction))
             if not targets:
-                raise SurveyError("no_predictions", "这批没有待验证的推测门牌。", 409)
+                raise SurveyError("no_predictions", "This survey has no estimated numbers to check.", 409)
             now = time()
             db.execute("INSERT INTO survey_prediction_batches(run,id,created) VALUES(?,?,?)", (run, request_id, now))
             queue_confirmed_lessons(db, run)
@@ -799,14 +799,14 @@ class SurveyStore:
     def reopen_prediction_angles(self, run, batch_id, house_ids):
         """Continue selected exhausted views once, charging further captures to their original batch."""
         if not batch_id or house_ids is None:
-            raise SurveyError("invalid_verification_batch", "请选择现有批次和要补查的户。", 409)
+            raise SurveyError("invalid_verification_batch", "Select an existing batch and a home to recheck.", 409)
         return self._reopen_prediction_checks(run, batch_id, reader=5, angle_houses=tuple(dict.fromkeys(house_ids)))
 
     def reopen_prediction_detail(self, run, batch_id, house_id, source_attempt, target_attempt):
         """Finish a prior unlinked station move with at most one registered optical detail."""
         if (not batch_id or not house_id or type(source_attempt) is not int or type(target_attempt) is not int
                 or not 0 < source_attempt < target_attempt):
-            raise SurveyError("invalid_replay_source", "请选择同一户的门牌原图和后续新机位原图。", 409)
+            raise SurveyError("invalid_replay_source", "Choose the original number photo and a new viewpoint photo from the same home.", 409)
         return self._reopen_prediction_checks(run, batch_id, reader=6, angle_houses=(house_id,),
                                               detail=(source_attempt, target_attempt))
 
@@ -817,14 +817,14 @@ class SurveyStore:
             batch = db.execute("SELECT * FROM survey_prediction_batches WHERE run=? ORDER BY created DESC LIMIT 1",
                                (run,)).fetchone()
             if not batch or (batch_id is not None and batch["id"] != batch_id):
-                raise SurveyError("invalid_verification_batch", "只能补读当前批次已留存的原图。", 409)
+                raise SurveyError("invalid_verification_batch", "Rechecking is available for original photos saved in this batch.", 409)
             batch_id = batch["id"]
             homes = {h["id"]: h for h in self._prediction_houses(db, run)}
             entries = {e["house"]: e for e in db.execute("SELECT * FROM survey_prediction_checks WHERE run=? AND batch=?",
                                                          (run, batch_id))}
             selected = angle_houses if angle_houses is not None else frames
             if selected is not None and not set(selected).issubset(entries):
-                raise SurveyError("unknown_house", "此户不在这次门牌复查名单内。", 404)
+                raise SurveyError("unknown_house", "This home is not in the number recheck batch.", 404)
             for house in entries if selected is None else selected:
                 entry = entries[house]
                 stage = parsed(entry["stage"])
@@ -866,7 +866,7 @@ class SurveyStore:
                 reopened.append(house)
             if reopened and batch["finished"] is not None:
                 if run_row["state"] != "completed":
-                    raise SurveyError("survey_active", "请等待这批记录处理完成。", 409)
+                    raise SurveyError("survey_active", "Wait for this batch to finish processing.", 409)
                 db.execute("UPDATE survey_prediction_batches SET finished=NULL WHERE run=? AND id=?", (run, batch_id))
                 db.execute("""UPDATE survey_runs SET state='queued',phase='read',adaptive_stage=3,problem=NULL,
                     retries=0,retry_after=0,updated=? WHERE id=?""", (time(), run))
@@ -921,7 +921,7 @@ class SurveyStore:
             eligible = {lead["attempt"] for lead in stage.get("leads", []) if lead.get("possiblePlaque")}
             eligible.intersection_update(stage.get("visited", []))
             if not all(int(attempt) in eligible for attempt in submitted):
-                raise SurveyError("invalid_replay_source", "补读需要已检查并标出疑似门牌的同一张原图。", 409)
+                raise SurveyError("invalid_replay_source", "Rechecking requires the same original photo with the possible number already marked.", 409)
         elif entry["status"] == "unverified":
             from house_survey_reverse import recoverable_unknown_surface
             submitted = {candidate["attempt"]: candidate["sourceDigest"] for candidate in stage.get("rejectedCandidates", [])
@@ -942,7 +942,7 @@ class SurveyStore:
                               (run, entry["house"], attempt)).fetchone()
             if not shot or not shot["filename"] or shot["digest"] != digest or self.photo(run, shot["filename"], digest=digest) is None:
                 if explicit:
-                    raise SurveyError("invalid_replay_source", "补读需要已检查并标出疑似门牌的同一张原图。", 409)
+                    raise SurveyError("invalid_replay_source", "Rechecking requires the same original photo with the possible number already marked.", 409)
                 continue
             sources[attempt] = digest
         state = {**stage, "readerReplayAttempts": [] if alternate else sorted(sources)}
@@ -1142,7 +1142,7 @@ class SurveyStore:
         with self.write() as db:
             row = self.run_row(db, run)
             if row["state"] != "completed" or row["read_round"] != 3:
-                raise SurveyError("survey_active", "整批完成后才更新推测。", 409)
+                raise SurveyError("survey_active", "Wait for the batch to finish before updating estimates.", 409)
             self.write_predictions(db, run, predictions)
 
     def prediction_houses(self, run):
@@ -1267,12 +1267,12 @@ class SurveyStore:
         with self.write() as db:
             row = self.run_row(db, run)
             if row["state"] != "completed":
-                raise SurveyError("survey_active", "这批正在调查，完成后可以再次复查单户。", 409)
+                raise SurveyError("survey_active", "This survey is running. You can recheck individual homes once it finishes.", 409)
             home = db.execute("SELECT result FROM survey_houses WHERE run=? AND id=?", (run, house)).fetchone()
             if not home:
-                raise SurveyError("unknown_house", "找不到这户的证据。", 404)
+                raise SurveyError("unknown_house", "Evidence for this home was not found.", 404)
             if (parsed(home["result"]) or {}).get("plate"):
-                raise SurveyError("already_confirmed", "这户已有实读门牌，可以使用人工复核作更正。", 409)
+                raise SurveyError("already_confirmed", "This home already has a verified number. Use manual review to correct it.", 409)
             state = {"stage": "door", "round": 2, "revisit": True, "recheckEpoch": uuid4().hex, "numberHint": number}
             db.execute("""INSERT INTO survey_inspections VALUES(?,?,?)
                           ON CONFLICT(run,house) DO UPDATE SET state=excluded.state""", (run, house, encode(state)))
@@ -1335,12 +1335,12 @@ class SurveyStore:
         with closing(self.connect()) as db:
             prior = db.execute("SELECT run,spec FROM survey_edits WHERE nonce=?", (nonce,)).fetchone()
             if prior and (prior["run"] != run or parsed(prior["spec"]) != revision):
-                raise SurveyError("request_conflict", "此请求编号已用于其他户框修正。", 409)
+                raise SurveyError("request_conflict", "This request ID was used for another outline correction.", 409)
             if prior:
                 return run
             child = db.execute("SELECT id,parent,spec FROM survey_runs WHERE nonce=?", (nonce,)).fetchone()
             if child and (child["parent"] != run or parsed(child["spec"]).get("revision") != revision):
-                raise SurveyError("request_conflict", "此请求编号已用于其他调查。", 409)
+                raise SurveyError("request_conflict", "This request ID was used for another survey.", 409)
             return child["id"] if child else None
 
     def obstacles(self, run):
@@ -1356,7 +1356,7 @@ class SurveyStore:
     def require_google(self, run):
         with closing(self.connect()) as db:
             if self.run_row(db, run)["source"] != "google":
-                raise SurveyError("unknown_survey", "找不到这条 Google 调查。", 404)
+                raise SurveyError("unknown_survey", "Could not find this Google survey.", 404)
 
     def attempt_limit(self):
         with closing(self.connect()) as db:
@@ -1370,10 +1370,10 @@ class SurveyStore:
             prior = db.execute("SELECT run,spec FROM survey_edits WHERE nonce=?", (nonce,)).fetchone()
             if prior:
                 if prior["run"] != run or parsed(prior["spec"]) != revision:
-                    raise SurveyError("request_conflict", "此请求编号已用于其他户框修正。", 409)
+                    raise SurveyError("request_conflict", "This request ID was used for another outline correction.", 409)
                 return True
             if row["outline_epoch"] != epoch:
-                raise SurveyError("outline_changed", "户框已更新，请重新选择。", 409)
+                raise SurveyError("outline_changed", "The outline has changed. Select it again.", 409)
             if row["phase"] != "capture":
                 return False
             started = {r[0] for r in db.execute("SELECT DISTINCT house FROM survey_shots WHERE run=?", (run,))}
@@ -1431,7 +1431,7 @@ class SurveyStore:
         for digest in referenced | (photos.keys() if all_views else set()):
             if self.frontage_photo(run, digest) is None:
                 if digest not in photos:
-                    raise SurveyError("missing_evidence", "分户原图缺失或已损坏，请重新取景。")
+                    raise SurveyError("missing_evidence", "The original outline image is missing or damaged. Capture it again.")
                 atomic_bytes(self.evidence / run / "frontage" / digest, photos[digest])
         for home in targets:
             home["gateBoundary"]["run"] = run
@@ -1569,7 +1569,7 @@ class SurveyStore:
                 if not first or first["id"] != house or parsed(first["target"]).get("outlineVersion", 1) != version:
                     raise Interrupted
             if not row["adaptive_stage"] and index > row["attempt_limit"]:
-                raise RuntimeError("超过本批拍摄上限。")
+                raise RuntimeError("This batch has reached its photo limit.")
             db.execute("""INSERT INTO survey_shots (run,house,seq,role,pose,search,state,outline_version,trigger_reason)
                           VALUES (?,?,?,?,?,?,?,?,?)""",
                        (run, house, index, role, encode(pose), encode(search), reason or "planned", version, trigger))
@@ -1664,7 +1664,7 @@ class SurveyStore:
     def dispatch_saved_review(self, run, kind):
         with self.write() as db:
             if self.run_row(db, run)["state"] != "completed":
-                raise SurveyError("survey_active", "调查完成后才可复查照片。", 409)
+                raise SurveyError("survey_active", "Wait for the survey to finish before rechecking photos.", 409)
             db.execute("INSERT INTO survey_requests VALUES (?,?,1) ON CONFLICT(run,kind) DO UPDATE SET count=count+1",
                        (run, kind))
 
@@ -1685,11 +1685,11 @@ class SurveyStore:
                   detail_frame=None):
         with self.write() as db:
             if self.run_row(db, run)["state"] != "completed":
-                raise SurveyError("survey_active", "调查完成后才可复查照片。", 409)
+                raise SurveyError("survey_active", "Wait for the survey to finish before rechecking photos.", 409)
             shot = db.execute("SELECT reading,digest FROM survey_shots WHERE run=? AND house=? AND seq=?",
                               (run, house, attempt)).fetchone()
             if not shot or not shot["digest"]:
-                raise SurveyError("missing_evidence", "找不到这张原始照片。", 404)
+                raise SurveyError("missing_evidence", "The original photo was not found.", 404)
             reading = parsed(shot["reading"]) or {}
             prior = reading.get("zoom") or {}
             if prior.get("reason") == "confirmed":
@@ -1744,15 +1744,15 @@ class SurveyStore:
         with self.write() as db:
             row = self.run_row(db, run)
             if row["state"] != "completed":
-                raise SurveyError("survey_active", "调查完成后才可保存人工复核。", 409)
+                raise SurveyError("survey_active", "Wait for the survey to finish before saving a manual review.", 409)
             if db.execute("SELECT 1 FROM survey_houses WHERE run=? AND id=?", (run, house)).fetchone() is None:
-                raise SurveyError("unknown_house", "找不到这户的证据。", 404)
+                raise SurveyError("unknown_house", "Evidence for this home was not found.", 404)
             prior = db.execute("SELECT id,record FROM survey_reviews WHERE run=? AND house=? ORDER BY id DESC LIMIT 1",
                                (run, house)).fetchone()
             if prior and prior["record"] == encode(record):
                 return prior["id"]
             if (prior["id"] if prior else None) != expected:
-                raise SurveyError("review_changed", "这户已有新的复核，请刷新后再保存。", 409)
+                raise SurveyError("review_changed", "This home has a newer review. Refresh before saving.", 409)
             record_id = db.execute("INSERT INTO survey_reviews (run,house,record,created) VALUES (?,?,?,?)",
                                    (run, house, encode(record), time())).lastrowid
             sync_house(db, run, house)
@@ -1843,7 +1843,7 @@ class SurveyStore:
                 if source and source[0] == marker.get("sourceDigest"):
                     check["lastAttempt"] = check["bestAttempt"]
                     check["bestAttempt"] = marker["attempt"]
-                    check["observation"] = " ".join(filter(None, (marker.get("observation"), "牌面文字未读清。", check["observation"])))
+                    check["observation"] = " ".join(filter(None, (marker.get("observation"), "The number on the plaque remains unreadable.", check["observation"])))
             if row["house"] in latest:
                 latest[row["house"]]["history"].append(check)
             else:

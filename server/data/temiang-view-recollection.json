@@ -1,11 +1,11 @@
 {
   "2786ecb1e345025ba25d": {
     "street": "Jalan Desa Temiang 3",
-    "note": "先看门廊里面的白色入户门，屋门附近未见门牌。再扩大视角检查外侧的金色大门，左门柱清楚显示 68。地图里的旧户框切过这处入口，归属待核。",
+    "note": "The first photo shows the white front door inside the porch, with no number visible nearby. The wider view shows 68 on the left post of the gold gate. The archived outline crosses this entrance and needs review.",
     "literal": "68",
     "views": [
       {
-        "label": "首拍 · 门廊内的白色入户门",
+        "label": "First photo · Front door inside the porch",
         "pano": "tXef0DiR9LGcfP_LsNBhzw",
         "point": {"lat": 2.761007070737775, "lng": 101.9343081082967},
         "heading": 189,
@@ -14,7 +14,7 @@
         "date": "2025-03"
       },
       {
-        "label": "补拍 · 金色大门和左门柱",
+        "label": "Follow-up photo · Gold gate and left gatepost",
         "pano": "tXef0DiR9LGcfP_LsNBhzw",
         "point": {"lat": 2.761007070737775, "lng": 101.9343081082967},
         "heading": 190.65,

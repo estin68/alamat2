@@ -369,7 +369,7 @@ def evidence_frames(store, run, geo, pair):
             pose = parsed(shot["pose"])
             raw = store.photo(run, shot["filename"], digest=shot["digest"])
             if raw is None:
-                raise SurveyError("missing_evidence", "原始街景照片缺失或已变更。", 409)
+                raise SurveyError("missing_evidence", "The original Street View photo is missing or has changed.", 409)
             frames.append({"order": home["seq"], "shot": shot, "pose": pose, "raw": raw, "target": target})
     return frames
 
@@ -494,7 +494,7 @@ def reconcile_gate_pair(store, run, provider, geo, first_home, second_home, bloc
         "box of the visible metal gate leaves, in normalized left,top,right,bottom 0–1000; clip at image edges. "
         "Require independent gates and verifiable survey order; set distinctAdjacentEntrances false if uncertain. "
         "Ignore absolutely all numbers and inscriptions. Supply no address numbers or presumed sequence. "
-        "Describe the reason in Chinese.\n" + "\n".join(descriptions))
+        "Describe the reason in English.\n" + "\n".join(descriptions))
     analysis = provider.reconcile_gate_views([frame["raw"] for frame in frames], prompt)
     for output in outputs.values():
         output["resolution"]["reason"] = analysis["explanation"]

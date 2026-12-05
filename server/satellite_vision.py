@@ -250,7 +250,7 @@ def apply_reviews(features, versions):
                                  if part.geom_type == "Polygon" and part.area >= 28 * METER ** 2
                                  and not part.buffer(-1.4 * METER).is_empty]
                     evidence = {"streetRefined": True, "frontageChecked": True} if street else {"visionRefined": True}
-                    label = "Google 街景核对入口" if street else "OpenAI 辅助分界"
+                    label = "Google Street View entrance verification" if street else "OpenAI assisted outline mapping"
                     for index, cell in enumerate(cells, 1):
                         new.append({"type": "Feature", "geometry": mapping(cell),
                                     "properties": {**props, "kind": "house", "id": f"{props['id']}/vision-{index}",

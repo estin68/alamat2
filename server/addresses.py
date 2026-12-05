@@ -38,6 +38,7 @@ from map_address_photos import ROUTE as PHOTO_SEARCH_ROUTE
 from frontage_partition import ROUTE as FRONTAGE_PARTITION_ROUTE, PartitionError
 from house_survey_google import SurveyError
 import house_survey_http
+from house_survey_copy import english_archive
 from map_range import ROUTE as MAP_RANGE_ROUTE, satellite_selection
 from map_address_registry import (
     ROUTE as MAP_VERIFY_ROUTE, SAVED_ENTRANCE_ROUTE, SAVED_ROUTE, list_map_addresses, saved_map_entrance,
@@ -110,10 +111,10 @@ def selection_polygon(payload):
         if payload["geometry"]["type"] != "Polygon" or not area.is_valid or area.is_empty:
             raise ValueError
     except (ValueError, TypeError, KeyError, AttributeError):
-        raise ValueError("请先框选一个有效的区域。") from None
+        raise ValueError("Draw a valid survey area first.") from None
     west, south, east, north = area.bounds
     if east - west > .02 or north - south > .02:
-        raise ValueError("请缩小选区，只框一排房屋。")
+        raise ValueError("Draw a smaller area around one row of homes.")
     return area
 
 
@@ -177,7 +178,7 @@ RETIRED_SURVEY_ROUTES = {INVESTIGATE_ROUTE, MAP_RANGE_ROUTE, FRONTAGE_PARTITION_
 
 
 def retired_survey(_):
-    raise SurveyError("survey_replaced", "地图调查已迁移到逐户调查工作台。", 410)
+    raise SurveyError("survey_replaced", "Map surveys have moved to the house survey workbench.", 410)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -225,9 +226,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             payload = json.loads(self.rfile.read(length))
         except (ValueError, RecursionError):
-            raise ValueError("请求格式有误。") from None
+            raise ValueError("Invalid request format.") from None
         if not isinstance(payload, dict):
-            raise ValueError("请求格式有误。")
+            raise ValueError("Invalid request format.")
         return payload
 
     def address_request(self, action, *, max_body=DEFAULT_MAX_BODY):
@@ -395,9 +396,9 @@ class Handler(BaseHTTPRequestHandler):
             except SurveyError as error:
                 self.resolver_error(error.status, error.code, str(error))
             except ValueError:
-                self.resolver_error(400, "invalid_request", "调查查询参数无效。")
+                self.resolver_error(400, "invalid_request", "Invalid survey query parameters.")
             except (sqlite3.Error, OSError):
-                self.resolver_error(503, "survey_unavailable", "调查存储暂时无法读取。")
+                self.resolver_error(503, "survey_unavailable", "The survey archive is temporarily unavailable.")
             return
         if match := SURVEY_SELECTION_MAP.fullmatch(path):
             from google_survey_jobs import survey_households
@@ -406,12 +407,12 @@ class Handler(BaseHTTPRequestHandler):
                 # Render the archived survey with its local raster or its saved outline.
                 picture = selection_map(survey_households({"jobId": match[1]}, selection_polygon))
             except ValueError:
-                self.resolver_error(404, "not_found", "找不到这批已保存的选区。")
+                self.resolver_error(404, "not_found", "The saved survey area was not found.")
                 return
             self.serve_asset(picture, "image/png")
             return
         if any(route.fullmatch(path) for route in (SURVEY_PHOTO_PAGE, SURVEY_PHOTO_BATCH_PAGE, HOUSEHOLD_RECORD_PAGE)):
-            self.resolver_error(410, "survey_replaced", "旧调查取景入口已退役，请查阅逐户调查证据。")
+            self.resolver_error(410, "survey_replaced", "The old capture page has been retired. Open the house survey evidence.")
             return
         review = REVIEW_PAGE.fullmatch(path)
         if review:
@@ -501,7 +502,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local_host() or (
             origin and not re.fullmatch(r"http://(?:localhost|127\.0\.0\.1):[0-9]{1,5}", origin)
         ):
-            self.respond(403, {"error": "此服务仅接受本地请求。"})
+            self.respond(403, {"error": "This service accepts local requests only."})
             return
         if self.path in (ROUTE, CHECK_ROUTE):
             if self.authorized():
@@ -518,7 +519,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == house_survey_http.API or self.path.startswith(house_survey_http.API + "/"):
             max_body = house_survey_http.MAX_RECHECK_BODY if self.path == house_survey_http.RECHECK else 100_000
-            self.address_request(lambda payload: house_survey_http.post(self.path, payload), max_body=max_body)
+            self.address_request(lambda payload: english_archive(house_survey_http.post(self.path, payload)), max_body=max_body)
             return
         if self.path in RETIRED_SURVEY_ROUTES:
             self.address_request(retired_survey, max_body=100_000)
@@ -527,11 +528,11 @@ class Handler(BaseHTTPRequestHandler):
             action, limit = route
             self.address_request(action, max_body=limit)
             return
-        self.resolver_error(404, "not_found", "找不到这个接口。")
+        self.resolver_error(404, "not_found", "Route not found.")
 
 
 if __name__ == "__main__":
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     house_survey_http.survey_service().start()
-    print(f"alamat 门牌服务 http://127.0.0.1:{PORT}", flush=True)
+    print(f"alamat address service http://127.0.0.1:{PORT}", flush=True)
     server.serve_forever()

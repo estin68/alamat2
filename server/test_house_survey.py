@@ -85,8 +85,8 @@ class HouseSurveyTest(unittest.TestCase):
         self.assertEqual(select_houses(result, "reason=no_coverage")["houses"][0]["order"], 5)
         evidence = self.root / "evidence" / run
         self.assertTrue((evidence / "plan.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
-        self.assertIn("合成影像", (evidence / "index.html").read_text())
-        self.assertIn("这户门前无街景", (evidence / "houses" / (houses[4]["id"] + ".html")).read_text())
+        self.assertIn("Synthetic imagery", (evidence / "index.html").read_text())
+        self.assertIn("No Street View coverage in front of this home", (evidence / "houses" / (houses[4]["id"] + ".html")).read_text())
         self.assertEqual(self.create(), run)
         self.assertEqual(self.store.snapshot(run)["usage"], result["usage"])
 
@@ -222,7 +222,7 @@ class HouseSurveyTest(unittest.TestCase):
         self.assertEqual(self.store.recent(), [])
         late = "preview-cancel-0002"
         self.service.cancel_preview({"requestId": late})
-        with self.assertRaisesRegex(SurveyError, "选区已取消"):
+        with self.assertRaisesRegex(SurveyError, "area was canceled"):
             self.store.create(late, "google", payload["selection"], payload["start"], preview=True)
 
     def test_demo_previews_clipped_licensed_buildings_without_live_calls_or_queue_writes(self):
@@ -753,7 +753,7 @@ class HouseSurveyTest(unittest.TestCase):
         record, = select_houses(rejected, "reason=not_visible&reviewStatus=unreadable")["houses"]
         self.assertEqual(record["effective"]["primary"], home["entrance"]["gate"])
         self.assertEqual(record["result"]["reason"], "occluded")
-        self.assertIn("补拍原因", (self.store.evidence / run["id"] / "houses" / (home["id"] + ".html")).read_text())
+        self.assertIn("Reason for follow-up", (self.store.evidence / run["id"] / "houses" / (home["id"] + ".html")).read_text())
 
     def test_v1_database_migration_archives_and_reopens_without_losing_evidence(self):
         path = self.root / "old.sqlite3"

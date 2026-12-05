@@ -48,16 +48,16 @@ export function streetViewMetadataUrl({ lat, lng }, key) {
 }
 
 export function loadGoogleMaps(key) {
-  if (GOOGLE_PAUSED) return Promise.reject(new Error('Google 调用已暂停。'));
+  if (GOOGLE_PAUSED) return Promise.reject(new Error('Google Maps requests are paused.'));
   if (needsGoogleReload(key)) {
-    return Promise.reject(new Error('请重新加载页面以应用 Google Maps 密钥。'));
+    return Promise.reject(new Error('Reload the page to apply the Google Maps key.'));
   }
   if (runtime) return runtime.promise;
 
   const script = document.createElement('script');
   const url = new URL('https://maps.googleapis.com/maps/api/js');
   const callback = 'alamatGoogleMapsReady';
-  url.search = new URLSearchParams({ key, v: 'weekly', loading: 'async', callback });
+  url.search = new URLSearchParams({ key, v: 'weekly', loading: 'async', language: 'en', callback });
   script.src = url;
   script.async = true;
 
@@ -69,7 +69,7 @@ export function loadGoogleMaps(key) {
       script.remove();
       delete window[callback];
       runtime = undefined;
-      reject(new Error('无法加载 Google Maps，请检查网络后重试。'));
+      reject(new Error('Google Maps could not load. Check your connection and try again.'));
     }
     window[callback] = () => {
       clearTimeout(timeout);
@@ -79,7 +79,7 @@ export function loadGoogleMaps(key) {
     window.gm_authFailure = () => {
       clearTimeout(timeout);
       entry.authFailed = true;
-      const message = `Google 拒绝了地图请求。请核对 ${window.location.origin} 的网站授权、Maps JavaScript API 和计费。`;
+      const message = `Google rejected the map request. Check the allowed origin ${window.location.origin}, Maps JavaScript API access, and billing.`;
       window.dispatchEvent(new CustomEvent(GOOGLE_AUTH_ERROR, { detail: message }));
       reject(new Error(message));
     };

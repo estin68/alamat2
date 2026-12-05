@@ -5,7 +5,7 @@ import { savedHousePhotos } from './surveyHouseEvidence.js';
 import { outcomeLabels, plateLabel } from './surveyHouseOutcomes.js';
 
 const kinds = ['confirmed', 'predicted', 'partial', 'registered'];
-export const recordedLabels = { ...outcomeLabels, registered: '地址库登记', outline: '暂无门牌' };
+export const recordedLabels = { ...outcomeLabels, registered: 'Address registry', outline: 'No number' };
 
 export function useRecordedAlamats(scope, request) {
   const [data, setData] = useState(null);
@@ -33,20 +33,20 @@ export default function RecordedAlamats({ records, error, retry, request, select
   const selected = records?.find(record => record.id === selectedId);
   const numbered = records?.filter(record => record.plate) ?? [];
   const outlinesOnly = records?.filter(record => record.kind === 'outline').length ?? 0;
-  return <aside className="survey-panel saved-alamats" id="saved-alamats" aria-label="已记录的 Alamat">
-    <div className="panel-heading"><h1>已记录的 Alamat</h1><button type="button" className="subtle" onClick={onClose}>返回调查</button></div>
-    {error ? <div role="alert" className="service-message error">{error} <button type="button" onClick={retry}>重试</button></div>
-      : records === null ? <p role="status">正在读取户框和门牌…</p>
-      : !records.length ? <p role="status">还没有已保存的户框或门牌位置。</p>
+  return <aside className="survey-panel saved-alamats" id="saved-alamats" aria-label="Saved Alamat records">
+    <div className="panel-heading"><h1>Saved Alamat records</h1><button type="button" className="subtle" onClick={onClose}>Back to survey</button></div>
+    {error ? <div role="alert" className="service-message error">{error} <button type="button" onClick={retry}>Retry</button></div>
+      : records === null ? <p role="status">Loading home outlines and numbers…</p>
+      : !records.length ? <p role="status">No home outlines or numbers have been saved yet.</p>
       : <>
-        <div className="saved-counts"><p className="saved-total"><strong>{records.filter(record => record.geometry).length}</strong> 个户框</p>
-          <p className="saved-total"><strong>{numbered.length}</strong> 个门牌位置</p></div>
-        {outlinesOnly > 0 && <p className="outline-key"><i aria-hidden="true" />{outlinesOnly} 个户框暂无门牌</p>}
+        <div className="saved-counts"><p className="saved-total"><strong>{records.filter(record => record.geometry).length}</strong> home outlines</p>
+          <p className="saved-total"><strong>{numbered.length}</strong> numbered locations</p></div>
+        {outlinesOnly > 0 && <p className="outline-key"><i aria-hidden="true" />{outlinesOnly} home outlines without a number</p>}
         {selected ? <RecordedEvidence key={selected.id} record={selected} request={request}
           onBack={onFitAll} onOpenHouse={onOpenHouse} /> : kinds.map(kind => {
           const group = numbered.filter(record => record.kind === kind);
           return group.length > 0 && <section className={'saved-group ' + kind} key={kind} aria-label={recordedLabels[kind]}>
-            <h2>{recordedLabels[kind]} <span>{group.length} 户</span></h2>
+            <h2>{recordedLabels[kind]} <span>{group.length} homes</span></h2>
             <div>{group.map(record => <button type="button" key={record.id} aria-pressed={record.id === selectedId}
               title={[record.street, recordedLabels[kind], plateLabel(kind, record.plate)].filter(Boolean).join(' · ')}
               onClick={() => onSelect(record.id)}>{plateLabel(kind, record.plate)}</button>)}</div>
@@ -70,14 +70,14 @@ function RecordedEvidence({ record, request, onBack, onOpenHouse }) {
       const query = new URLSearchParams({ order: source.order });
       const data = await request(`/${source.runId}/houses?${query}`, undefined, controller.signal);
       const house = data.houses.find(item => item.id === source.houseId);
-      if (!house) throw new Error('找不到这户的证据。');
+      if (!house) throw new Error('No evidence was found for this home.');
       return savedHousePhotos(house);
     });
     if (record.addressId) {
       jobs.push(requestAddress('saved-entrance', { addressId: record.addressId }, controller.signal)
         .then(data => {
           const localPhoto = /^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i;
-          return [[data.facade?.image, '登记门面原图'], [data.facade?.detail, '登记门牌特写']]
+          return [[data.facade?.image, 'Registry facade photo'], [data.facade?.detail, 'Registry number close-up']]
             .filter(([src]) => src && localPhoto.test(src)).map(([src, title]) => ({ src, title, original: localPhoto.test(data.facade?.image) ? data.facade.image : undefined }));
         }));
     }
@@ -96,26 +96,26 @@ function RecordedEvidence({ record, request, onBack, onOpenHouse }) {
 
   const photos = evidence?.photos ?? [];
   const index = photos.findIndex(photo => photo.src === previewSrc);
-  return <section className="saved-detail" aria-label="选中的 Alamat">
+  return <section className="saved-detail" aria-label="Selected Alamat record">
     <div className="saved-evidence-heading">
-      <h2 ref={heading} tabIndex={-1}>{plateLabel(record.kind, record.plate) || '暂无门牌'}</h2>
-      <button type="button" onClick={onBack}>返回门牌列表</button>
+      <h2 ref={heading} tabIndex={-1}>{plateLabel(record.kind, record.plate) || 'No number'}</h2>
+      <button type="button" onClick={onBack}>Back to house numbers</button>
     </div>
-    <p>{[record.plate ? recordedLabels[record.kind] : (record.runId ? '已保存户框' : '历史分户记录'), record.street,
-      record.order && `原调查第 ${record.order} 户`, record.frontageReview && '临街边界待复核',
-      !record.geometry && '已记录入口点'].filter(Boolean).join(' · ')}</p>
-    {record.runId && <button type="button" onClick={() => onOpenHouse(record)}>查看这户调查</button>}
-    {!evidence ? <p role="status">正在读取已保存的照片…</p> : <>
+    <p>{[record.plate ? recordedLabels[record.kind] : (record.runId ? 'Saved home outline' : 'Archived home outline'), record.street,
+      record.order && `Home ${record.order} in the original survey`, record.frontageReview && 'Street-facing boundary needs review',
+      !record.geometry && 'Saved entrance location'].filter(Boolean).join(' · ')}</p>
+    {record.runId && <button type="button" onClick={() => onOpenHouse(record)}>View this home's survey</button>}
+    {!evidence ? <p role="status">Loading saved photos…</p> : <>
       {evidence.failed && <div role="status" className="saved-evidence-error">
-        {photos.length ? '部分照片暂不可用。' : '暂时无法读取这户的照片。'}
-        <button type="button" onClick={() => { setEvidence(null); setRetry(value => value + 1); }}>重试</button>
+        {photos.length ? 'Some photos are unavailable.' : 'The photos for this home could not be loaded.'}
+        <button type="button" onClick={() => { setEvidence(null); setRetry(value => value + 1); }}>Retry</button>
       </div>}
-      {!photos.length && !evidence.failed && <p role="status">这条记录暂无可查看的照片。</p>}
-      {photos.length > 0 && <section className="saved-evidence" aria-label="全部证据照片">
-        <h3>证据照片 <small>{photos.length} 张</small></h3>
+      {!photos.length && !evidence.failed && <p role="status">There are no photos for this record.</p>}
+      {photos.length > 0 && <section className="saved-evidence" aria-label="All evidence photos">
+        <h3>Evidence photos <small>{photos.length} </small></h3>
         <div className="evidence-pair">{photos.map(photo =>
           <figure key={photo.src}>
-            <SurveyPhotoPreview src={photo.src} label={`放大${photo.title}`} onOpen={setPreviewSrc}>
+            <SurveyPhotoPreview src={photo.src} label={`Enlarge ${photo.title}`} onOpen={setPreviewSrc}>
               <GatePosts posts={photo.posts} />
             </SurveyPhotoPreview>
             <figcaption>{photo.title}</figcaption>

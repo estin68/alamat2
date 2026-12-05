@@ -11,7 +11,7 @@ const run = { state: 'completed', phase: 'complete', houses: [home, other] };
 
 test('a verified number does not settle roof ownership, and a gate-only survey links to its measured entrance', () => {
   const story = householdTimeline(home, run);
-  assert.match(story.roof.text, /屋顶.*归属仍待核对/);
+  assert.match(story.roof.text, /roof boundary still needs review/);
   assert.equal(story.gate.state, 'done');
   assert.equal(story.plate.plate, '61');
   assert.equal(story.preferred, 'plate');
@@ -24,7 +24,7 @@ test('a verified number does not settle roof ownership, and a gate-only survey l
 
 test('live camera actions belong to one household and stop on pause, disconnect and retry', () => {
   const active = { ...run, state: 'running', phase: 'read', cameraActivity: { houseId: 'one', action: 'magnify' } };
-  assert.match(householdTimeline(home, active).activity, /放大第 1 户/);
+  assert.match(householdTimeline(home, active).activity, /Enlarging the number on home 1/);
   assert.equal(householdTimeline(home, active).activeStep, 'plate');
   for (const changed of [{state: 'paused'}, {phase: 'report'}, {problem: {retryAt: 1}}, {cameraActivity: { houseId: 'two', action: 'move' }}]) {
     assert.equal(householdTimeline(home, { ...active, ...changed }).activeStep, null);
@@ -34,11 +34,11 @@ test('live camera actions belong to one household and stop on pause, disconnect 
 
 test('pending, partial, inferred, human and saved outcomes keep their evidence and provenance separate', () => {
   const cases = [
-    [{ result: null, readDone: false }, 'pending', '等待识别'],
-    [{ result: {reason: 'partial_plate', visiblePrefix: '29', readsAgreed: true, ownershipVerified: true} }, 'partial', '部分读清'],
-    [{ result: {prediction: {plate: '60'}} }, 'predicted', '推算'],
-    [{ reviews: [{action: 'corrected'}], effective: {reason: 'confirmed', plate: 'B44'} }, 'confirmed', '人工确认'],
-    [{ result: null, savedConfirmation: {confirmedPlate: '62'} }, 'confirmed', '已有记录确认'],
+    [{ result: null, readDone: false }, 'pending', 'Waiting to read'],
+    [{ result: {reason: 'partial_plate', visiblePrefix: '29', readsAgreed: true, ownershipVerified: true} }, 'partial', 'Some characters are legible'],
+    [{ result: {prediction: {plate: '60'}} }, 'predicted', 'Estimated from verified numbers'],
+    [{ reviews: [{action: 'corrected'}], effective: {reason: 'confirmed', plate: 'B44'} }, 'confirmed', 'Manually verified'],
+    [{ result: null, savedConfirmation: {confirmedPlate: '62'} }, 'confirmed', 'Verified from a saved record'],
   ];
   for (const [data, kind, text] of cases) {
     const story = householdTimeline({...home, ...data}, run);

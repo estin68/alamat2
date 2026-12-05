@@ -31,8 +31,8 @@ class HouseSurveyReplayTest(unittest.TestCase):
         self.assertEqual(evidence["literal"], "68")
         self.assertIsNone(result["confirmedPlate"])
         door, gate = evidence["views"]
-        self.assertIn("入户门", door["label"])
-        self.assertIn("大门", gate["label"])
+        self.assertIn("Front door", door["label"])
+        self.assertIn("gate", gate["label"])
         door_params, gate_params = (parse_qs(urlsplit(view["url"]).query) for view in (door, gate))
         self.assertEqual(door_params["pano"], gate_params["pano"])
         self.assertLess(float(door_params["fov"][0]), float(gate_params["fov"][0]))
