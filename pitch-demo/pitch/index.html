@@ -8423,9 +8423,12 @@ button.handoff-row:hover:not(:disabled) {
   <template id="pitch-opening-template">
     <section id="opening" class="pitch-opening-slide pitch-opening-cover" aria-labelledby="opening-title">
       <div class="pitch-cover-copy">
-        <p class="pitch-cover-team">Team Alamat</p>
+        <div class="pitch-cover-team">
+          <p>Team Alamat</p>
+          <p class="pitch-cover-track">AI-native Products and Operations</p>
+        </div>
         <h1 id="opening-title">Which gate<br><span>is yours?</span></h1>
-        <p class="pitch-cover-track">AI-native Products and Operations</p>
+        <p class="pitch-cover-hook">It’s 2030. A drone has the full address and one parcel to deliver. From above, three gates look like a match.</p>
         <div class="pitch-cover-address">
           <p class="pitch-cover-address-label">Example delivery address</p>
           <p><strong>58, Jalan Desa Temiang 3</strong><br>Taman Desa Temiang<br>70200 Seremban, Negeri Sembilan</p>
@@ -8446,16 +8449,25 @@ button.handoff-row:hover:not(:disabled) {
         <div class="pitch-why-now-copy">
           <dl class="pitch-why-now-beats">
             <div>
-              <dt>Kuala Lumpur, 1972</dt>
-              <dd>Postcodes sort mail</dd>
+              <dt>1972</dt>
+              <dd>
+                Postcodes sort mail
+                <span class="pitch-why-now-detail">Kuala Lumpur introduced postcodes to help sort letters.</span>
+              </dd>
             </div>
             <div>
-              <dt>Riders today</dt>
-              <dd>Still call to find the gate</dd>
+              <dt>Now</dt>
+              <dd>
+                Riders call
+                <span class="pitch-why-now-detail">A rider can reach the right street and still need help finding the gate.</span>
+              </dd>
             </div>
             <div>
-              <dt>Drones</dt>
-              <dd>Need an exact drop-off point</dd>
+              <dt>2030</dt>
+              <dd>
+                Drone delivery
+                <span class="pitch-why-now-detail">A drone needs an exact drop-off spot, like a clear patch of driveway.</span>
+              </dd>
             </div>
           </dl>
         </div>
@@ -8468,31 +8480,21 @@ button.handoff-row:hover:not(:disabled) {
 
     <section id="map-comparison" class="pitch-opening-slide pitch-opening-comparison" aria-labelledby="map-comparison-title">
       <header class="pitch-comparison-heading">
+        <p class="pitch-comparison-location">Taman Desa Temiang, Seremban</p>
         <h2 id="map-comparison-title">What is Alamat?</h2>
-        <p>The AI layer between checkout and your doorstep.</p>
+        <p class="pitch-comparison-intro">The AI layer between checkout and your doorstep.</p>
       </header>
       <figure class="pitch-route-figure">
-        <div class="pitch-route-toolbar">
-          <p class="pitch-route-place">Taman Desa Temiang, Seremban</p>
-          <nav class="pitch-route-views" aria-label="Map view">
-            <a href="#map-comparison" aria-current="true">Driving endpoint</a>
-            <a href="#alamat-pin" aria-current="false">Alamat survey</a>
-          </nav>
-        </div>
         <div class="pitch-route-map">
-          <div class="pitch-route-baseline" data-pitch-before>
-            <img src="jalan-desa-temiang-3.webp" width="940" height="510" alt="Illustrated driving endpoint on Jalan Desa Temiang 3">
-            <span class="pitch-route-marker" aria-hidden="true"></span>
-          </div>
-          <img id="alamat-map-survey" data-src="alamat-taman-desa-temiang.gif" width="1440" height="900" alt="Alamat’s survey map of Taman Desa Temiang showing recorded addresses" data-pitch-after>
+          <img id="alamat-map-survey" data-src="alamat-map-comparison.gif" data-still="alamat-map-comparison.webp" width="1008" height="630" alt="Map of Taman Desa Temiang before and after Alamat adds house outlines and numbers, then zooms in on No. 58">
         </div>
         <figcaption>
-          <span class="pitch-route-caption" aria-live="polite">
-            <span data-pitch-before>Illustrated endpoint for 58 Jalan Desa Temiang 3</span>
-            <span data-pitch-after>Recorded addresses and entrances</span>
+          <span class="pitch-route-caption">
+            <strong>No. 58, Jalan Desa Temiang 3</strong>
+            <span>Map imagery © Google</span>
           </span>
           <span class="pitch-route-sources">
-            <span>Map imagery © Google</span>
+            <button class="pitch-route-motion" type="button" aria-controls="alamat-map-survey">Play comparison</button>
             <a href="https://www.google.com/maps/dir/?api=1&amp;origin=Terminal+1+Seremban&amp;destination=58%2C+Jalan+Desa+Temiang+3%2C+Taman+Desa+Temiang%2C+70200+Seremban%2C+Negeri+Sembilan&amp;travelmode=driving" target="_blank" rel="noopener">Google Maps route <span aria-hidden="true">↗</span></a>
           </span>
         </figcaption>
@@ -8500,37 +8502,37 @@ button.handoff-row:hover:not(:disabled) {
     </section>
 
     <section id="confirm-your-gate" class="pitch-opening-slide pitch-opening-product" aria-labelledby="confirm-your-gate-title">
-      <div class="pitch-product-copy">
-        <h2 id="confirm-your-gate-title">How Alamat reshapes delivery</h2>
-        <dl class="pitch-order-details">
-          <div>
-            <dt>Before checkout</dt>
-            <dd>Confirm your gate once</dd>
-          </div>
-          <div>
-            <dt>At checkout</dt>
-            <dd>Choose what to share</dd>
-          </div>
-          <div>
-            <dt>At delivery</dt>
-            <dd>The rider scans a QR for gate directions</dd>
-          </div>
-        </dl>
+      <h2 class="pitch-product-heading" id="confirm-your-gate-title">How Alamat reshapes delivery</h2>
+      <div class="pitch-product-story">
+        <figure class="pitch-gate-photo">
+          <img src="gate-28a.webp" width="1536" height="1024" alt="An illustrated teal terrace-house gate with a clear 28A plate on the left pillar">
+          <figcaption>Illustrative entrance · Gate 28A</figcaption>
+        </figure>
+        <div class="pitch-product-copy">
+          <dl class="pitch-order-details">
+            <div>
+              <dt>Before checkout</dt>
+              <dd>Confirm your gate once</dd>
+            </div>
+            <div>
+              <dt>At checkout</dt>
+              <dd>Choose what to share</dd>
+            </div>
+            <div>
+              <dt>At delivery</dt>
+              <dd>The rider scans a QR for gate directions</dd>
+            </div>
+          </dl>
+          <nav class="pitch-demo-links" aria-label="Checkout demos">
+            <a href="../storefront-review/storefront-preview.html">PasarGo checkout <span aria-hidden="true">→</span></a>
+            <a href="../storefront-review/kek-studio.html">Kek Studio checkout <span aria-hidden="true">→</span></a>
+          </nav>
+        </div>
       </div>
-      <figure class="pitch-gate-photo">
-        <img src="../storefront-review/gate-preview.webp" width="850" height="567" alt="A teal gate with a 28A plate on the left gatepost">
-        <figcaption>Example terrace-house gate</figcaption>
-      </figure>
-      <div class="pitch-product-demos">
-        <nav class="pitch-demo-links" aria-label="Checkout demos">
-          <a href="../storefront-review/storefront-preview.html">PasarGo checkout <span aria-hidden="true">→</span></a>
-          <a href="../storefront-review/kek-studio.html">Kek Studio checkout <span aria-hidden="true">→</span></a>
-        </nav>
-        <details class="pitch-delivery-walkthrough">
-          <summary>Full delivery walkthrough</summary>
-          <iframe class="pitch-delivery-demo-frame" title="Alamat delivery demo" src="../demo/" loading="lazy"></iframe>
-        </details>
-      </div>
+      <details class="pitch-delivery-walkthrough">
+        <summary>Full delivery walkthrough</summary>
+        <iframe class="pitch-delivery-demo-frame" title="Alamat delivery demo" src="../demo/" loading="lazy"></iframe>
+      </details>
     </section>
   </template>
   <div id="alamat-root"></div>
@@ -9002,7 +9004,7 @@ function YZ() {
     ],
   });
 }
-var K=D(R(),1);function uj(){return(0,K.jsx)(TZ,{children:(0,K.jsxs)("div",{className:"landing cinematic",children:[(0,K.jsx)("noscript",{children:(0,K.jsx)("style",{children:'.landing.cinematic .landing-reveal,.landing.cinematic .landing-code-char{opacity:1!important;transform:none!important}.landing.cinematic button,.landing.cinematic [role="slider"],.landing.cinematic .story-rail,.landing.cinematic .world-chapter-nav{display:none!important}.landing.cinematic .story-static-summary{display:grid!important}'})}),(0,K.jsxs)("main",{className:"landing-main",id:"landing-main",tabIndex:-1,children:[(0,K.jsx)(renderOpeningSlides,{}),(0,K.jsx)(YZ,{}),(0,K.jsx)(FZ,{}),(0,K.jsxs)("section",{className:"landing-section landing-label-section",id:"the-label",children:[(0,K.jsx)("div",{className:"landing-section-head",children:(0,K.jsxs)(Yt,{children:[(0,K.jsx)("span",{className:"eyebrow",children:"The label"}),(0,K.jsxs)("h2",{children:[(0,K.jsx)("span",{className:"landing-hero-line",children:"Your privacy. Your data. Your control."}),(0,K.jsx)("span",{className:"landing-hero-line landing-hero-mark",children:"No more leaking."})]}),(0,K.jsx)("p",{className:"landing-section-intro",children:"Choose what goes on the parcel. Switch a field off to keep it off the box. A public scan identifies the parcel \u2014 it is not a key to the address."})]})}),(0,K.jsx)(Yt,{delay:.06,children:(0,K.jsx)(hZ,{})})]}),(0,K.jsxs)("section",{className:"landing-section landing-trust-section",id:"the-vault",children:[(0,K.jsx)("div",{className:"landing-section-head",children:(0,K.jsxs)(Yt,{children:[(0,K.jsx)("span",{className:"eyebrow",children:"The vault"}),(0,K.jsxs)("h2",{children:[(0,K.jsx)("span",{className:"landing-hero-line",children:"The house sits behind a lock."}),(0,K.jsx)("span",{className:"landing-hero-line landing-hero-mark",children:"The code is not the key."})]}),(0,K.jsx)("p",{className:"landing-section-intro",children:"Alamat is a privacy layer around the confirmed pin. Random ALMT, an opaque label, and a lock between every handoff. This demo shows the workflow. Vault encryption and assigned unlock are the architecture, not a production security audit."})]})}),(0,K.jsx)(Yt,{delay:.06,children:(0,K.jsx)(WZ,{})})]}),(0,K.jsxs)("section",{className:"landing-section",id:"the-loop",children:[(0,K.jsx)("div",{className:"landing-section-head",children:(0,K.jsxs)(Yt,{children:[(0,K.jsx)("span",{className:"eyebrow",children:"The loop"}),(0,K.jsx)("h2",{children:"Resident confirms. Business prints. Driver arrives. Access ends."})]})}),(0,K.jsx)(Yt,{delay:.06,children:(0,K.jsx)(RT,{})})]}),(0,K.jsxs)("section",{className:"landing-section landing-start-section",id:"start",children:[(0,K.jsx)("div",{className:"landing-section-head",children:(0,K.jsxs)(Yt,{children:[(0,K.jsx)("span",{className:"eyebrow",children:"Start"}),(0,K.jsxs)("h2",{children:[(0,K.jsx)("span",{className:"landing-hero-line",children:"This is the workflow."}),(0,K.jsx)("span",{className:"landing-hero-line landing-hero-mark",children:"Now open a desk."})]}),(0,K.jsx)("p",{className:"landing-section-intro",children:"Create the house once. Print the label. Scan the assigned stop."})]})}),(0,K.jsx)(Yt,{delay:.06,children:(0,K.jsx)(GZ,{})})]})]}),(0,K.jsx)("footer",{className:"landing-footer",children:(0,K.jsxs)("div",{className:"landing-footer-inner",children:[(0,K.jsx)("p",{children:"Alamat \xB7 Malaysia-first address resolution \xB7 demo on synthetic data"}),(0,K.jsxs)("p",{children:[(0,K.jsx)(ft,{href:"/user/create",children:"Resident journey"})," \xB7 ",(0,K.jsx)(ft,{href:"/admin",children:"Alamat Control"})]})]})})]})})}var ql=D(R()),cK=(0,RZ.createRoot)(document.getElementById("alamat-root"));cK.render((0,ql.jsx)(jT,{children:(0,ql.jsx)(WT,{children:(0,ql.jsx)(uj,{})})}));})();
+var K=D(R(),1);function uj(){return(0,K.jsx)(TZ,{children:(0,K.jsxs)("div",{className:"landing cinematic",children:[(0,K.jsx)("noscript",{children:(0,K.jsx)("style",{children:'.landing.cinematic .landing-reveal,.landing.cinematic .landing-code-char{opacity:1!important;transform:none!important}.landing.cinematic button,.landing.cinematic [role="slider"],.landing.cinematic .story-rail,.landing.cinematic .world-chapter-nav{display:none!important}.landing.cinematic .story-static-summary{display:grid!important}'})}),(0,K.jsxs)("main",{className:"landing-main",id:"landing-main",tabIndex:-1,children:[(0,K.jsx)(renderOpeningSlides,{}),(0,K.jsxs)("section",{className:"landing-section landing-label-section",id:"the-label",children:[(0,K.jsx)("div",{className:"landing-section-head",children:(0,K.jsxs)(Yt,{children:[(0,K.jsx)("span",{className:"eyebrow",children:"The label"}),(0,K.jsxs)("h2",{children:[(0,K.jsx)("span",{className:"landing-hero-line",children:"Your privacy. Your data. Your control."}),(0,K.jsx)("span",{className:"landing-hero-line landing-hero-mark",children:"No more leaking."})]}),(0,K.jsx)("p",{className:"landing-section-intro",children:"Choose what goes on the parcel. Switch a field off to keep it off the box. A public scan identifies the parcel \u2014 it is not a key to the address."})]})}),(0,K.jsx)(Yt,{delay:.06,children:(0,K.jsx)(hZ,{})})]}),(0,K.jsxs)("section",{className:"landing-section landing-trust-section",id:"the-vault",children:[(0,K.jsx)("div",{className:"landing-section-head",children:(0,K.jsxs)(Yt,{children:[(0,K.jsx)("span",{className:"eyebrow",children:"The vault"}),(0,K.jsxs)("h2",{children:[(0,K.jsx)("span",{className:"landing-hero-line",children:"The house sits behind a lock."}),(0,K.jsx)("span",{className:"landing-hero-line landing-hero-mark",children:"The code is not the key."})]}),(0,K.jsx)("p",{className:"landing-section-intro",children:"Alamat is a privacy layer around the confirmed pin. Random ALMT, an opaque label, and a lock between every handoff. This demo shows the workflow. Vault encryption and assigned unlock are the architecture, not a production security audit."})]})}),(0,K.jsx)(Yt,{delay:.06,children:(0,K.jsx)(WZ,{})})]}),(0,K.jsx)(YZ,{}),(0,K.jsx)(FZ,{}),(0,K.jsxs)("section",{className:"landing-section",id:"the-loop",children:[(0,K.jsx)("div",{className:"landing-section-head",children:(0,K.jsxs)(Yt,{children:[(0,K.jsx)("span",{className:"eyebrow",children:"The loop"}),(0,K.jsx)("h2",{children:"Resident confirms. Business prints. Driver arrives. Access ends."})]})}),(0,K.jsx)(Yt,{delay:.06,children:(0,K.jsx)(RT,{})})]}),(0,K.jsxs)("section",{className:"landing-section landing-start-section",id:"start",children:[(0,K.jsx)("div",{className:"landing-section-head",children:(0,K.jsxs)(Yt,{children:[(0,K.jsx)("span",{className:"eyebrow",children:"Start"}),(0,K.jsxs)("h2",{children:[(0,K.jsx)("span",{className:"landing-hero-line",children:"This is the workflow."}),(0,K.jsx)("span",{className:"landing-hero-line landing-hero-mark",children:"Now open a desk."})]}),(0,K.jsx)("p",{className:"landing-section-intro",children:"Create the house once. Print the label. Scan the assigned stop."})]})}),(0,K.jsx)(Yt,{delay:.06,children:(0,K.jsx)(GZ,{})})]})]}),(0,K.jsx)("footer",{className:"landing-footer",children:(0,K.jsxs)("div",{className:"landing-footer-inner",children:[(0,K.jsx)("p",{children:"Alamat \xB7 Malaysia-first address resolution \xB7 demo on synthetic data"}),(0,K.jsxs)("p",{children:[(0,K.jsx)(ft,{href:"/user/create",children:"Resident journey"})," \xB7 ",(0,K.jsx)(ft,{href:"/admin",children:"Alamat Control"})]})]})})]})})}var ql=D(R()),cK=(0,RZ.createRoot)(document.getElementById("alamat-root"));cK.render((0,ql.jsx)(jT,{children:(0,ql.jsx)(WT,{children:(0,ql.jsx)(uj,{})})}));})();
 
   </script>
   <script id="pitch-slides-script">
@@ -9017,12 +9019,13 @@ var K=D(R(),1);function uj(){return(0,K.jsx)(TZ,{children:(0,K.jsxs)("div",{clas
     if (!slides.length || !nav) return false;
     const previous = nav.querySelector("[data-previous-slide]");
     const next = nav.querySelector("[data-next-slide]");
-    const nextLabel = next.querySelector(".pitch-slide-nav-label");
     const counter = document.getElementById("pitch-slide-count");
     const footer = main.nextElementSibling;
     const comparison = document.getElementById("map-comparison");
-    const mapViews = comparison.querySelectorAll(".pitch-route-views a");
     const survey = document.getElementById("alamat-map-survey");
+    const motionButton = comparison.querySelector(".pitch-route-motion");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let playComparison = !reducedMotion.matches;
     let current = -1;
 
     slides.forEach((slide, index) => {
@@ -9032,28 +9035,24 @@ var K=D(R(),1);function uj(){return(0,K.jsx)(TZ,{children:(0,K.jsxs)("div",{clas
       }
     });
 
-    const steps = slides.flatMap((slide, position) => {
-      const step = { slide, position, hash: "#" + slide.id, revealed: false };
-      return slide === comparison ? [step, { ...step, hash: "#alamat-pin", revealed: true }] : [step];
-    });
+    const steps = slides.map((slide, position) => ({ slide, position, hash: "#" + slide.id }));
+
+    function showComparisonMedia() {
+      if (steps[current]?.slide !== comparison) return;
+      survey.src = playComparison ? survey.dataset.src : survey.dataset.still;
+      motionButton.textContent = playComparison ? "Show result" : "Play comparison";
+    }
 
     function showStep(index) {
-      const { slide, position, revealed } = steps[index];
+      const { slide, position } = steps[index];
       const previousStep = steps[current];
       const changedSlide = previousStep?.slide !== slide;
       current = index;
       slides.forEach(section => { section.hidden = section !== slide; });
       if (footer?.tagName === "FOOTER") footer.hidden = position !== slides.length - 1;
       main.dataset.openingSlide = slide.classList.contains("pitch-opening-slide") ? slide.id : "";
-      comparison.dataset.revealed = String(revealed);
-      if (revealed && !previousStep?.revealed) survey.src = survey.dataset.src;
-      if (!revealed && previousStep?.revealed) survey.removeAttribute("src");
-      const mapView = revealed ? "#alamat-pin" : "#map-comparison";
-      mapViews.forEach(link => link.setAttribute("aria-current", String(link.hash === mapView)));
-      const willReveal = steps[current + 1]?.revealed === true;
-      nextLabel.textContent = willReveal ? "Survey" : "Next";
-      next.setAttribute("aria-label", willReveal ? "Show Alamat survey" : "Next slide");
-      next.title = willReveal ? "Show Alamat survey (↓)" : "Next slide (↓)";
+      if (changedSlide && slide === comparison) showComparisonMedia();
+      if (changedSlide && previousStep?.slide === comparison) survey.removeAttribute("src");
       counter.textContent = (position + 1) + " / " + slides.length;
       previous.disabled = current === 0;
       next.disabled = current === steps.length - 1;
@@ -9063,6 +9062,7 @@ var K=D(R(),1);function uj(){return(0,K.jsx)(TZ,{children:(0,K.jsxs)("div",{clas
     function stepIndex(hash) {
       const targetHash = {
         "#delivery-precision": "#why-now",
+        "#alamat-pin": "#map-comparison",
         "#delivery-demo": "#confirm-your-gate",
       }[hash] ?? hash;
       return steps.findIndex(step => step.hash === targetHash);
@@ -9081,6 +9081,15 @@ var K=D(R(),1);function uj(){return(0,K.jsx)(TZ,{children:(0,K.jsxs)("div",{clas
       }
       showStep(index);
     }
+
+    motionButton.addEventListener("click", () => {
+      playComparison = !playComparison;
+      showComparisonMedia();
+    });
+    reducedMotion.addEventListener("change", event => {
+      playComparison = !event.matches;
+      showComparisonMedia();
+    });
 
     previous.addEventListener("click", () => goToStep(current - 1));
     next.addEventListener("click", () => goToStep(current + 1));
